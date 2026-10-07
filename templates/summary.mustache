@@ -1,0 +1,99 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_oneroster/summary
+
+    Counts of what a roster import does (dry run) or did (commit).
+
+    Classes required for JS:
+    * none
+
+    Context variables required for this template:
+    * filename, status, schoolyear, timecreated, departaction - strings
+    * isvalidated, iscommitted, isfailed - bools
+    * headers - list of {label}
+    * rows - list of {label, cells: list of {value}}
+    * notices - list of {text}; hasnotices - bool
+    * errorcount, warningcount, noticecount - ints
+
+    Example context (json):
+    {
+        "filename": "RO_20260401_B113210000014.zip",
+        "status": "Checked (not imported yet)",
+        "isvalidated": true,
+        "iscommitted": false,
+        "isfailed": false,
+        "schoolyear": "2026",
+        "timecreated": "Wednesday, 7 October 2026, 10:00 AM",
+        "departaction": "Suspend the account",
+        "headers": [{"label": "Add"}, {"label": "Update"}],
+        "rows": [{"label": "Users", "cells": [{"value": 8}, {"value": 0}]}],
+        "notices": [{"text": "ltisource_eportal is not installed: UUIDs are kept for matching only and are not sent to tools"}],
+        "hasnotices": true,
+        "errorcount": 0,
+        "warningcount": 1,
+        "noticecount": 0
+    }
+}}
+<div class="tool_oneroster-summary mb-3">
+    <dl class="row">
+        <dt class="col-sm-3">{{#str}} file, tool_oneroster {{/str}}</dt>
+        <dd class="col-sm-9">{{filename}}</dd>
+        <dt class="col-sm-3">{{#str}} status, tool_oneroster {{/str}}</dt>
+        <dd class="col-sm-9">
+            <span class="badge {{#iscommitted}}bg-success{{/iscommitted}}{{#isfailed}}bg-danger{{/isfailed}}{{#isvalidated}}bg-info{{/isvalidated}}">{{status}}</span>
+        </dd>
+        {{#schoolyear}}
+        <dt class="col-sm-3">{{#str}} schoolyear, tool_oneroster {{/str}}</dt>
+        <dd class="col-sm-9">{{schoolyear}}</dd>
+        {{/schoolyear}}
+        <dt class="col-sm-3">{{#str}} timecreated, tool_oneroster {{/str}}</dt>
+        <dd class="col-sm-9">{{timecreated}}</dd>
+        {{#departaction}}
+        <dt class="col-sm-3">{{#str}} departaction, tool_oneroster {{/str}}</dt>
+        <dd class="col-sm-9">{{departaction}}</dd>
+        {{/departaction}}
+        <dt class="col-sm-3">{{#str}} issues, tool_oneroster {{/str}}</dt>
+        <dd class="col-sm-9">{{#str}} issuecounts, tool_oneroster, {"errors": {{errorcount}}, "warnings": {{warningcount}}, "notices": {{noticecount}} } {{/str}}</dd>
+    </dl>
+
+    {{#hasnotices}}
+    {{#notices}}
+    <div class="alert alert-info" role="status">{{text}}</div>
+    {{/notices}}
+    {{/hasnotices}}
+
+    <div class="table-responsive">
+        <table class="table table-sm table-striped generaltable">
+            <caption class="visually-hidden">{{#str}} summarycaption, tool_oneroster {{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col"></th>
+                    {{#headers}}<th scope="col" class="text-end">{{label}}</th>{{/headers}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr>
+                    <th scope="row">{{label}}</th>
+                    {{#cells}}<td class="text-end">{{value}}</td>{{/cells}}
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+</div>
