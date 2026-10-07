@@ -13,6 +13,7 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * English strings for tool_oneroster.
  *
@@ -162,6 +163,7 @@ $string['issue_uuidmismatch'] = 'This UUID is linked to different accounts by th
 $string['issue_uuidmissing'] = 'userMasterIdentifier is empty; the row was skipped.';
 $string['issue_uuidnotv4'] = 'userMasterIdentifier is a UUID but not version 4.';
 $string['issue_version12'] = 'The manifest says oneroster.version 1.2 (the published Japan Profile); 相互運用標準モデル Ver. 6.00 expects 1.2_JP. The package was read anyway.';
+$string['issue_welcomenotsent'] = 'User {$a} was enrolled, but the course welcome message could not be sent (no email address?). Turn off the welcome message in the course\'s manual enrolments.';
 $string['issue_zipname'] = 'The file name "{$a}" does not follow RO_YYYYMMDD_<code>.zip.';
 $string['issuecounts'] = '{$a->errors} errors, {$a->warnings} warnings, {$a->notices} notices';
 $string['issuecountsshort'] = 'Issues';

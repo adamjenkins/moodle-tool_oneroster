@@ -113,7 +113,13 @@ final class import_from_directory_test extends oneroster_testcase {
 
         $this->assertSame(0, purge_departed::purge_staged_packages($created + 3600));
         $this->assertSame(1, purge_departed::purge_staged_packages($created + 2 * DAYSECS));
-        $this->assertSame([], $fs->get_area_files(\context_system::instance()->id, 'tool_oneroster', 'package', $importid,
-            'id', false));
+        $this->assertSame([], $fs->get_area_files(
+            \context_system::instance()->id,
+            'tool_oneroster',
+            'package',
+            $importid,
+            'id',
+            false
+        ));
     }
 }

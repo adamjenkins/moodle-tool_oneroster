@@ -177,8 +177,10 @@ final class package {
             }
         }
         foreach (array_keys($this->contents) as $file) {
-            if ($file === 'manifest' || in_array($file, self::REQUIRED_FILES, true)
-                    || in_array($file, self::OPTIONAL_FILES, true)) {
+            if (
+                $file === 'manifest' || in_array($file, self::REQUIRED_FILES, true)
+                    || in_array($file, self::OPTIONAL_FILES, true)
+            ) {
                 continue;
             }
             // Gradebook and resource files are outside the V6 rostering profile.

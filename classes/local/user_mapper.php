@@ -127,8 +127,13 @@ final class user_mapper extends mapper {
      * @param string|null $schoolidentifier
      * @return bool false when the row failed
      */
-    private function update_user(\stdClass $existing, array $user, ?\stdClass $link, array $profile,
-            ?string $schoolidentifier): bool {
+    private function update_user(
+        \stdClass $existing,
+        array $user,
+        ?\stdClass $link,
+        array $profile,
+        ?string $schoolidentifier
+    ): bool {
         global $DB;
 
         $userid = (int) $existing->id;

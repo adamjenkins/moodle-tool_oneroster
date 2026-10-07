@@ -41,7 +41,7 @@ final class rollover extends mapper {
     /**
      * Depart managed users missing from the package.
      *
-     * @param array<string, int> $usermap user sourcedId => user id
+     * @param array $usermap user sourcedId => user id (array<string,int>)
      * @param string $departaction suspend | unenrol | none
      * @return void
      */
@@ -172,9 +172,11 @@ final class rollover extends mapper {
         }
         $now = $now ?? time();
         $cutoff = $now - ($days * DAYSECS);
-        $links = $DB->get_records_select('tool_oneroster_user',
+        $links = $DB->get_records_select(
+            'tool_oneroster_user',
             'status = :departed AND timedeparted IS NOT NULL AND timedeparted <= :cutoff',
-            ['departed' => 'departed', 'cutoff' => $cutoff]);
+            ['departed' => 'departed', 'cutoff' => $cutoff]
+        );
         $count = 0;
         foreach ($links as $link) {
             $user = $DB->get_record('user', ['id' => $link->userid, 'deleted' => 0]);

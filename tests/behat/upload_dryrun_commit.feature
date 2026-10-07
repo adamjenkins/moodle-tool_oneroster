@@ -1,4 +1,4 @@
-@tool @tool_oneroster @_file_upload
+@tool @tool_oneroster @javascript @_file_upload
 Feature: Import a OneRoster roster in two steps
   In order to keep classes in step with the school administration system
   As a site administrator

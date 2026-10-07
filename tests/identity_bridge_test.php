@@ -69,11 +69,14 @@ final class identity_bridge_test extends oneroster_testcase {
         $importer = $this->run_import('valid');
         $this->assertSame(['noidentitylayer'], $importer->get_plan()->get_notices());
         $this->assertSame(9, $importer->get_plan()->get('user', 'add'));
-        $this->assertSame(roster_builder::person_uuid('s1'),
-            $DB->get_field('tool_oneroster_user', 'uuid', ['userid' => $this->userid('s1')]));
+        $this->assertSame(
+            roster_builder::person_uuid('s1'),
+            $DB->get_field('tool_oneroster_user', 'uuid', ['userid' => $this->userid('s1')])
+        );
         $this->assertSame(
             'ltisource_eportal is not installed: UUIDs are kept for matching only and are not sent to tools',
-            get_string('noidentitylayer', 'tool_oneroster'));
+            get_string('noidentitylayer', 'tool_oneroster')
+        );
         // No eportal* profile data is written anywhere.
         $fieldids = $DB->get_fieldset_select('user_info_field', 'id', $DB->sql_like('shortname', ':p'), ['p' => 'eportal%']);
         if ($fieldids) {
@@ -141,8 +144,11 @@ final class identity_bridge_test extends oneroster_testcase {
         $this->assertSame(8, $importer->get_plan()->get('user', 'add'));
         $this->assertSame(1, $importer->get_plan()->get('user', 'update'));
         $this->assertSame(roster_builder::username('s1'), $DB->get_field('user', 'username', ['id' => $existing->id]));
-        $this->assertEquals($existing->id, $DB->get_field('tool_oneroster_user', 'userid',
-            ['uuid' => roster_builder::person_uuid('s1')]));
+        $this->assertEquals($existing->id, $DB->get_field(
+            'tool_oneroster_user',
+            'userid',
+            ['uuid' => roster_builder::person_uuid('s1')]
+        ));
     }
 
     /**

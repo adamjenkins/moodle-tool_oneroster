@@ -253,8 +253,11 @@ final class validator {
                 continue;
             }
             if ($identifier === '') {
-                $this->result->error($type === 'school' ? 'schoolidentifiermissing' : 'districtidentifiermissing',
-                    $csv, $line);
+                $this->result->error(
+                    $type === 'school' ? 'schoolidentifiermissing' : 'districtidentifiermissing',
+                    $csv,
+                    $line
+                );
                 $this->skip('orgs', $id);
                 continue;
             }
@@ -457,8 +460,10 @@ final class validator {
             }
 
             $kana = [];
-            foreach (['kanafamily' => 'metadata.jp.kanaFamilyName', 'kanagiven' => 'metadata.jp.kanaGivenName',
-                    'kanamiddle' => 'metadata.jp.kanaMiddleName'] as $key => $column) {
+            foreach (
+                ['kanafamily' => 'metadata.jp.kanaFamilyName', 'kanagiven' => 'metadata.jp.kanaGivenName',
+                    'kanamiddle' => 'metadata.jp.kanaMiddleName'] as $key => $column
+            ) {
                 $raw = $row[$column] ?? '';
                 if (trim($raw) === '') {
                     if ($key !== 'kanamiddle') {

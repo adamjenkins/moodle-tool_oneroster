@@ -38,7 +38,6 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
-
     /**
      * Describe the stored personal data.
      *
@@ -83,9 +82,11 @@ class provider implements
         global $DB;
 
         $contextlist = new contextlist();
-        if ($DB->record_exists('tool_oneroster_user', ['userid' => $userid])
+        if (
+            $DB->record_exists('tool_oneroster_user', ['userid' => $userid])
                 || $DB->record_exists('tool_oneroster_enrolment', ['userid' => $userid])
-                || $DB->record_exists('tool_oneroster_import', ['userid' => $userid])) {
+                || $DB->record_exists('tool_oneroster_import', ['userid' => $userid])
+        ) {
             $contextlist->add_system_context();
         }
         return $contextlist;

@@ -176,7 +176,9 @@ final class roster_builder {
         $files = ['manifest.csv' => self::csv(['propertyName', 'value'], $manifest)];
         foreach ($data as $file => $rows) {
             $content = self::csv(self::COLUMNS[$file], array_map(
-                fn($row) => array_map(fn($c) => $row[$c] ?? '', self::COLUMNS[$file]), $rows));
+                fn($row) => array_map(fn($c) => $row[$c] ?? '', self::COLUMNS[$file]),
+                $rows
+            ));
             if ($variant === 'bom' && $file === 'users') {
                 $content = "\xEF\xBB\xBF" . $content;
             }
@@ -265,11 +267,27 @@ final class roster_builder {
         $numbers = [];
         foreach ($students as $key => $homeroom) {
             $numbers[$homeroom] = ($numbers[$homeroom] ?? 0) + 1;
-            $data['enrollments'][] = self::enrolment($p, ++$n, $homeroom, $key, 'student', 'false',
-                (string) $numbers[$homeroom], 'true');
+            $data['enrollments'][] = self::enrolment(
+                $p,
+                ++$n,
+                $homeroom,
+                $key,
+                'student',
+                'false',
+                (string) $numbers[$homeroom],
+                'true'
+            );
             if ($homeroom === 'cls-1') {
-                $data['enrollments'][] = self::enrolment($p, ++$n, 'cls-1-ma', $key, 'student', 'false',
-                    (string) $numbers[$homeroom], 'true');
+                $data['enrollments'][] = self::enrolment(
+                    $p,
+                    ++$n,
+                    'cls-1-ma',
+                    $key,
+                    'student',
+                    'false',
+                    (string) $numbers[$homeroom],
+                    'true'
+                );
             }
         }
         return $data;
@@ -288,8 +306,16 @@ final class roster_builder {
      * @param string $publicflag
      * @return array
      */
-    private static function enrolment(string $p, int $n, string $class, string $user, string $role, string $primary,
-            string $shussekino, string $publicflag): array {
+    private static function enrolment(
+        string $p,
+        int $n,
+        string $class,
+        string $user,
+        string $role,
+        string $primary,
+        string $shussekino,
+        string $publicflag
+    ): array {
         return [
             'sourcedId' => $p . 'e-' . $n, 'classSourcedId' => $p . $class, 'schoolSourcedId' => $p . 'school',
             'userSourcedId' => $p . 'u-' . $user, 'role' => $role, 'primary' => $primary,
@@ -423,8 +449,10 @@ final class roster_builder {
      * @return string
      */
     private static function csv(array $header, array $rows): string {
-        $line = fn(array $values) => implode(',', array_map(fn($v) => '"' . str_replace('"', '""', (string) $v) . '"',
-            $values)) . "\r\n";
+        $line = fn(array $values) => implode(',', array_map(
+            fn($v) => '"' . str_replace('"', '""', (string) $v) . '"',
+            $values
+        )) . "\r\n";
         $out = $line($header);
         foreach ($rows as $row) {
             $out .= $line($row);

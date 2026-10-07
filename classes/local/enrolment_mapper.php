@@ -43,8 +43,8 @@ final class enrolment_mapper extends mapper {
     /**
      * Apply enrolments.
      *
-     * @param array<string, int> $classmap class sourcedId => course id (0 = pending)
-     * @param array<string, int> $usermap user sourcedId => user id (0 = pending)
+     * @param array $classmap class sourcedId => course id (0 = pending) (array<string,int>)
+     * @param array $usermap user sourcedId => user id (0 = pending) (array<string,int>)
      * @param int[] $protecteduserids users whose roster rows failed: never remove their roles
      * @return void
      */
@@ -177,8 +177,10 @@ final class enrolment_mapper extends mapper {
         }
         $manual = enrol_get_plugin('manual');
         $instance = $DB->get_record('enrol', ['courseid' => $row->courseid, 'enrol' => 'manual'], '*', IGNORE_MULTIPLE);
-        if (!$manual || !$instance
-                || !$DB->record_exists('user_enrolments', ['enrolid' => $instance->id, 'userid' => $row->userid])) {
+        if (
+            !$manual || !$instance
+                || !$DB->record_exists('user_enrolments', ['enrolid' => $instance->id, 'userid' => $row->userid])
+        ) {
             return;
         }
         if ($unenrol) {
@@ -219,7 +221,16 @@ final class enrolment_mapper extends mapper {
         $instance = $this->get_instance($courseid, true);
         $status = $DB->get_field('user_enrolments', 'status', ['enrolid' => $instance->id, 'userid' => $userid]);
         if ($status === false) {
-            $this->manual->enrol_user($instance, $userid, null, 0, 0, ENROL_USER_ACTIVE);
+            try {
+                $this->manual->enrol_user($instance, $userid, null, 0, 0, ENROL_USER_ACTIVE);
+            } catch (\moodle_exception $e) {
+                // The enrolment is saved before core sends the course welcome message; only a failed
+                // message reaches here (e.g. a pupil without an email address). Anything else is rethrown.
+                if (!$DB->record_exists('user_enrolments', ['enrolid' => $instance->id, 'userid' => $userid])) {
+                    throw $e;
+                }
+                $this->result->warning('welcomenotsent', '', 0, $userid);
+            }
         } else if ((int) $status !== ENROL_USER_ACTIVE) {
             $this->manual->update_user_enrol($instance, $userid, ENROL_USER_ACTIVE);
         }
@@ -278,7 +289,7 @@ final class enrolment_mapper extends mapper {
      *
      * @param string $role student | teacher | administrator | aide | proctor
      * @param bool $primary
-     * @param array<string, int> $roles result of role_ids()
+     * @param array $roles result of role_ids() (array<string,int>)
      * @return int
      */
     public static function map_role(string $role, bool $primary, array $roles): int {

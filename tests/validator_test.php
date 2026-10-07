@@ -138,8 +138,10 @@ final class validator_test extends \advanced_testcase {
         $this->assertSame('homeroom', $roster->classes['y26-cls-1']['classtype']);
         $this->assertSame(['算数'], $roster->classes['y26-cls-1-ma']['subjects']);
         $this->assertSame([roster_builder::SCHOOLCODE], $roster->get_school_identifiers());
-        $this->assertEqualsCanonicalizing([roster_builder::SCHOOLCODE, roster_builder::BOARDCODE],
-            $roster->get_org_identifiers());
+        $this->assertEqualsCanonicalizing(
+            [roster_builder::SCHOOLCODE, roster_builder::BOARDCODE],
+            $roster->get_org_identifiers()
+        );
 
         $result = new validation_result();
         $roster = $this->validate('uppercase-uuid', $result);

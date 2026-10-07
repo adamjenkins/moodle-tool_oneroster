@@ -28,57 +28,90 @@
 defined('MOODLE_INTERNAL') || die();
 
 $ADMIN->add('accounts', new admin_category('tool_oneroster', new lang_string('pluginname', 'tool_oneroster')));
-$ADMIN->add('tool_oneroster', new admin_externalpage('tool_oneroster_import',
+$ADMIN->add('tool_oneroster', new admin_externalpage(
+    'tool_oneroster_import',
     new lang_string('importroster', 'tool_oneroster'),
     new moodle_url('/admin/tool/oneroster/index.php'),
-    'tool/oneroster:import'));
-$ADMIN->add('tool_oneroster', new admin_externalpage('tool_oneroster_history',
+    'tool/oneroster:import'
+));
+$ADMIN->add('tool_oneroster', new admin_externalpage(
+    'tool_oneroster_history',
     new lang_string('history', 'tool_oneroster'),
     new moodle_url('/admin/tool/oneroster/history.php'),
-    'tool/oneroster:viewhistory'));
+    'tool/oneroster:viewhistory'
+));
 
 if ($hassiteconfig) {
     $settings = new admin_settingpage('tool_oneroster_settings', new lang_string('settings', 'tool_oneroster'));
 
     if ($ADMIN->fulltree) {
         // Accounts.
-        $settings->add(new admin_setting_heading('tool_oneroster/accountsheading',
-            new lang_string('accountsheading', 'tool_oneroster'), ''));
+        $settings->add(new admin_setting_heading(
+            'tool_oneroster/accountsheading',
+            new lang_string('accountsheading', 'tool_oneroster'),
+            ''
+        ));
         $auths = [];
         foreach (core_component::get_plugin_list('auth') as $auth => $unused) {
             $auths[$auth] = get_string('pluginname', 'auth_' . $auth);
         }
-        $settings->add(new admin_setting_configselect('tool_oneroster/authmethod',
+        $settings->add(new admin_setting_configselect(
+            'tool_oneroster/authmethod',
             new lang_string('authmethod', 'tool_oneroster'),
-            new lang_string('authmethod_desc', 'tool_oneroster'), 'manual', $auths));
-        $settings->add(new admin_setting_configselect('tool_oneroster/districtaccounttype',
+            new lang_string('authmethod_desc', 'tool_oneroster'),
+            'manual',
+            $auths
+        ));
+        $settings->add(new admin_setting_configselect(
+            'tool_oneroster/districtaccounttype',
             new lang_string('districtaccounttype', 'tool_oneroster'),
-            new lang_string('districtaccounttype_desc', 'tool_oneroster'), 'B', [
+            new lang_string('districtaccounttype_desc', 'tool_oneroster'),
+            'B',
+            [
                 'B' => new lang_string('accounttype_b', 'tool_oneroster'),
                 'P' => new lang_string('accounttype_p', 'tool_oneroster'),
-            ]));
+            ]
+        ));
 
         // Courses.
-        $settings->add(new admin_setting_heading('tool_oneroster/coursesheading',
-            new lang_string('coursesheading', 'tool_oneroster'), ''));
-        $settings->add(new \tool_oneroster\local\admin_setting_category('tool_oneroster/parentcategory',
+        $settings->add(new admin_setting_heading(
+            'tool_oneroster/coursesheading',
+            new lang_string('coursesheading', 'tool_oneroster'),
+            ''
+        ));
+        $settings->add(new \tool_oneroster\local\admin_setting_category(
+            'tool_oneroster/parentcategory',
             new lang_string('parentcategory', 'tool_oneroster'),
-            new lang_string('parentcategory_desc', 'tool_oneroster'), 0));
-        $settings->add(new admin_setting_configtext('tool_oneroster/coursenametemplate',
+            new lang_string('parentcategory_desc', 'tool_oneroster'),
+            0
+        ));
+        $settings->add(new admin_setting_configtext(
+            'tool_oneroster/coursenametemplate',
             new lang_string('coursenametemplate', 'tool_oneroster'),
             new lang_string('coursenametemplate_desc', 'tool_oneroster'),
-            \tool_oneroster\local\course_mapper::DEFAULT_FULLNAME, PARAM_TEXT));
-        $settings->add(new admin_setting_configtext('tool_oneroster/courseshortnametemplate',
+            \tool_oneroster\local\course_mapper::DEFAULT_FULLNAME,
+            PARAM_TEXT
+        ));
+        $settings->add(new admin_setting_configtext(
+            'tool_oneroster/courseshortnametemplate',
             new lang_string('courseshortnametemplate', 'tool_oneroster'),
             new lang_string('courseshortnametemplate_desc', 'tool_oneroster'),
-            \tool_oneroster\local\course_mapper::DEFAULT_SHORTNAME, PARAM_TEXT));
-        $settings->add(new admin_setting_configcheckbox('tool_oneroster/trustsourcedid',
+            \tool_oneroster\local\course_mapper::DEFAULT_SHORTNAME,
+            PARAM_TEXT
+        ));
+        $settings->add(new admin_setting_configcheckbox(
+            'tool_oneroster/trustsourcedid',
             new lang_string('trustsourcedid', 'tool_oneroster'),
-            new lang_string('trustsourcedid_desc', 'tool_oneroster'), 0));
+            new lang_string('trustsourcedid_desc', 'tool_oneroster'),
+            0
+        ));
 
         // Roles.
-        $settings->add(new admin_setting_heading('tool_oneroster/rolesheading',
-            new lang_string('rolesheading', 'tool_oneroster'), ''));
+        $settings->add(new admin_setting_heading(
+            'tool_oneroster/rolesheading',
+            new lang_string('rolesheading', 'tool_oneroster'),
+            ''
+        ));
         $courseroles = [];
         $allroles = role_fix_names(get_all_roles(), null, ROLENAME_ORIGINAL);
         foreach (get_roles_for_contextlevels(CONTEXT_COURSE) as $roleid) {
@@ -90,48 +123,78 @@ if ($hassiteconfig) {
             $roles = get_archetype_roles($archetype);
             return $roles ? (int) reset($roles)->id : 0;
         };
-        foreach ([
+        foreach (
+            [
             'studentrole' => 'student',
             'teacherrole' => 'editingteacher',
             'nonprimaryteacherrole' => 'teacher',
             'aiderole' => 'teacher',
-        ] as $name => $archetype) {
-            $settings->add(new admin_setting_configselect('tool_oneroster/' . $name,
+            ] as $name => $archetype
+        ) {
+            $settings->add(new admin_setting_configselect(
+                'tool_oneroster/' . $name,
                 new lang_string($name, 'tool_oneroster'),
                 new lang_string($name . '_desc', 'tool_oneroster'),
-                $archetypedefault($archetype), $courseroles));
+                $archetypedefault($archetype),
+                $courseroles
+            ));
         }
 
         // Annual rollover.
-        $settings->add(new admin_setting_heading('tool_oneroster/rolloverheading',
-            new lang_string('rolloverheading', 'tool_oneroster'), ''));
+        $settings->add(new admin_setting_heading(
+            'tool_oneroster/rolloverheading',
+            new lang_string('rolloverheading', 'tool_oneroster'),
+            ''
+        ));
         $departactions = [];
         foreach (\tool_oneroster\local\rollover::DEPARTACTIONS as $action) {
             $departactions[$action] = new lang_string('departaction_' . $action, 'tool_oneroster');
         }
-        $settings->add(new admin_setting_configselect('tool_oneroster/departaction',
+        $settings->add(new admin_setting_configselect(
+            'tool_oneroster/departaction',
             new lang_string('departaction', 'tool_oneroster'),
-            new lang_string('departaction_desc', 'tool_oneroster'), 'suspend', $departactions));
-        $settings->add(new admin_setting_configtext('tool_oneroster/purgedepartedafterdays',
+            new lang_string('departaction_desc', 'tool_oneroster'),
+            'suspend',
+            $departactions
+        ));
+        $settings->add(new admin_setting_configtext(
+            'tool_oneroster/purgedepartedafterdays',
             new lang_string('purgedepartedafterdays', 'tool_oneroster'),
-            new lang_string('purgedepartedafterdays_desc', 'tool_oneroster'), 0, PARAM_INT));
+            new lang_string('purgedepartedafterdays_desc', 'tool_oneroster'),
+            0,
+            PARAM_INT
+        ));
         $archiveactions = [];
         foreach (\tool_oneroster\local\rollover::ARCHIVEACTIONS as $action) {
             $archiveactions[$action] = new lang_string('archiveaction_' . $action, 'tool_oneroster');
         }
-        $settings->add(new admin_setting_configselect('tool_oneroster/archiveaction',
+        $settings->add(new admin_setting_configselect(
+            'tool_oneroster/archiveaction',
             new lang_string('archiveaction', 'tool_oneroster'),
-            new lang_string('archiveaction_desc', 'tool_oneroster'), 'none', $archiveactions));
-        $settings->add(new \tool_oneroster\local\admin_setting_category('tool_oneroster/archivecategory',
+            new lang_string('archiveaction_desc', 'tool_oneroster'),
+            'none',
+            $archiveactions
+        ));
+        $settings->add(new \tool_oneroster\local\admin_setting_category(
+            'tool_oneroster/archivecategory',
             new lang_string('archivecategory', 'tool_oneroster'),
-            new lang_string('archivecategory_desc', 'tool_oneroster'), 0));
+            new lang_string('archivecategory_desc', 'tool_oneroster'),
+            0
+        ));
 
         // Scheduled import.
-        $settings->add(new admin_setting_heading('tool_oneroster/scheduleheading',
-            new lang_string('scheduleheading', 'tool_oneroster'), ''));
-        $importdir = new admin_setting_configtext('tool_oneroster/importdir',
+        $settings->add(new admin_setting_heading(
+            'tool_oneroster/scheduleheading',
+            new lang_string('scheduleheading', 'tool_oneroster'),
+            ''
+        ));
+        $importdir = new admin_setting_configtext(
+            'tool_oneroster/importdir',
             new lang_string('importdir', 'tool_oneroster'),
-            new lang_string('importdir_desc', 'tool_oneroster'), '', PARAM_PATH);
+            new lang_string('importdir_desc', 'tool_oneroster'),
+            '',
+            PARAM_PATH
+        );
         $importdir->set_updatedcallback('tool_oneroster\task\import_from_directory::importdir_updated');
         $settings->add($importdir);
     }

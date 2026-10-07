@@ -56,9 +56,12 @@ if ($confirm && confirm_sesskey()) {
     $file->delete();
     @unlink($path);
     $failed = $importer->get_result()->is_fatal();
-    redirect(new moodle_url('/admin/tool/oneroster/history.php', ['id' => $id]),
-        get_string($failed ? 'importfailed' : 'importcommitted', 'tool_oneroster'), null,
-        $failed ? \core\output\notification::NOTIFY_ERROR : \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/admin/tool/oneroster/history.php', ['id' => $id]),
+        get_string($failed ? 'importfailed' : 'importcommitted', 'tool_oneroster'),
+        null,
+        $failed ? \core\output\notification::NOTIFY_ERROR : \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 $summary = new \tool_oneroster\output\summary($import);
@@ -71,8 +74,12 @@ echo $OUTPUT->render_from_template('tool_oneroster/summary', $data);
 if ($import->status === 'validated' && !$fatal && $file) {
     echo $OUTPUT->notification(get_string('dryrunnotice', 'tool_oneroster'), \core\output\notification::NOTIFY_INFO);
     echo html_writer::start_div('d-flex gap-2 mb-4');
-    echo $OUTPUT->single_button(new moodle_url('/admin/tool/oneroster/import.php', ['id' => $id, 'confirm' => 1]),
-        get_string('commitimport', 'tool_oneroster'), 'post', ['type' => \core\output\single_button::BUTTON_PRIMARY]);
+    echo $OUTPUT->single_button(
+        new moodle_url('/admin/tool/oneroster/import.php', ['id' => $id, 'confirm' => 1]),
+        get_string('commitimport', 'tool_oneroster'),
+        'post',
+        ['type' => \core\output\single_button::BUTTON_PRIMARY]
+    );
     echo $OUTPUT->single_button(new moodle_url('/admin/tool/oneroster/index.php'), get_string('cancel'), 'get');
     echo html_writer::end_div();
 } else if ($fatal) {

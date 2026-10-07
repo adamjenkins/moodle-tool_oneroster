@@ -1,4 +1,4 @@
-@tool @tool_oneroster @_file_upload
+@tool @tool_oneroster @javascript @_file_upload
 Feature: Roster packages with problems are reported clearly
   In order to fix a roster before it changes the site
   As a site administrator

@@ -32,8 +32,12 @@ $id = optional_param('id', 0, PARAM_INT);
 $page = optional_param('page', 0, PARAM_INT);
 $perpage = 50;
 
-admin_externalpage_setup('tool_oneroster_history', '', ['id' => $id, 'page' => $page],
-    new moodle_url('/admin/tool/oneroster/history.php'));
+admin_externalpage_setup(
+    'tool_oneroster_history',
+    '',
+    ['id' => $id, 'page' => $page],
+    new moodle_url('/admin/tool/oneroster/history.php')
+);
 
 if ($id) {
     $import = $DB->get_record('tool_oneroster_import', ['id' => $id], '*', MUST_EXIST);
@@ -83,8 +87,10 @@ foreach ($imports as $import) {
             'errors' => $result->count(validation_result::ERROR),
             'warnings' => $result->count(validation_result::WARNING),
         ])),
-        html_writer::link(new moodle_url('/admin/tool/oneroster/history.php', ['id' => $import->id]),
-            get_string('view', 'tool_oneroster')),
+        html_writer::link(
+            new moodle_url('/admin/tool/oneroster/history.php', ['id' => $import->id]),
+            get_string('view', 'tool_oneroster')
+        ),
     ];
 }
 

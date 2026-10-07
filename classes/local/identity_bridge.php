@@ -162,7 +162,7 @@ final class identity_bridge {
      * Write eportal* profile values that differ from the stored ones.
      *
      * @param int $userid
-     * @param array<string, string|null> $values shortname => value (null = clear)
+     * @param array $values shortname => value (null = clear) (array<string,string|null>)
      * @return string|null issue code when the identity layer rejected a value, else null
      */
     public function update_profile(int $userid, array $values): ?string {
@@ -193,7 +193,7 @@ final class identity_bridge {
      * Whether update_profile() would change anything (for the dry run).
      *
      * @param int $userid
-     * @param array<string, string|null> $values
+     * @param array $values (array<string,string|null>)
      * @return bool
      */
     public function profile_differs(int $userid, array $values): bool {
@@ -225,10 +225,12 @@ final class identity_bridge {
             return false;
         }
         $current = \ltisource_eportal\org::get_for_category($categoryid);
-        if ($current !== null
+        if (
+            $current !== null
                 && $current->schoolcode === $schoolcode
                 && $current->name === $name
-                && (string) ($current->boardcode ?? '') === (string) ($boardcode ?? '')) {
+                && (string) ($current->boardcode ?? '') === (string) ($boardcode ?? '')
+        ) {
             return false;
         }
         if ($commit) {

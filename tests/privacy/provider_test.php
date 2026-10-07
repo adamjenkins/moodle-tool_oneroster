@@ -68,7 +68,7 @@ final class provider_test extends provider_testcase {
      *
      * @return void
      */
-    protected function tearDown(): void {
+    public function tearDown(): void {
         identity_bridge::force_availability(null);
         parent::tearDown();
     }
@@ -81,8 +81,10 @@ final class provider_test extends provider_testcase {
     public function test_get_metadata(): void {
         $collection = provider::get_metadata(new \core_privacy\local\metadata\collection('tool_oneroster'));
         $names = array_map(fn($item) => $item->get_name(), $collection->get_collection());
-        foreach (['tool_oneroster_user', 'tool_oneroster_enrolment', 'tool_oneroster_import', 'core_user', 'core_role',
-                'ltisource'] as $name) {
+        foreach (
+            ['tool_oneroster_user', 'tool_oneroster_enrolment', 'tool_oneroster_import', 'core_user', 'core_role',
+                'ltisource'] as $name
+        ) {
             $this->assertContains($name, $names);
         }
     }
@@ -94,10 +96,11 @@ final class provider_test extends provider_testcase {
      */
     public function test_contexts_and_users(): void {
         $system = \context_system::instance();
-        $this->assertSame([$system->id], provider::get_contexts_for_userid($this->users['s1'])->get_contextids());
-        $this->assertSame([$system->id], provider::get_contexts_for_userid($this->adminid)->get_contextids());
+        $ids = provider::get_contexts_for_userid($this->users['s1'])->get_contextids();
+        $this->assertSame([$system->id], array_map('intval', $ids));
+        $this->assertSame([$system->id], array_map('intval', provider::get_contexts_for_userid($this->adminid)->get_contextids()));
         $other = $this->getDataGenerator()->create_user();
-        $this->assertSame([], provider::get_contexts_for_userid($other->id)->get_contextids());
+        $this->assertSame([], array_map('intval', provider::get_contexts_for_userid($other->id)->get_contextids()));
 
         $userlist = new userlist($system, 'tool_oneroster');
         provider::get_users_in_context($userlist);
@@ -139,14 +142,20 @@ final class provider_test extends provider_testcase {
         global $DB;
 
         $system = \context_system::instance();
-        provider::delete_data_for_user(new approved_contextlist(\core_user::get_user($this->users['s1']),
-            'tool_oneroster', [$system->id]));
+        provider::delete_data_for_user(new approved_contextlist(
+            \core_user::get_user($this->users['s1']),
+            'tool_oneroster',
+            [$system->id]
+        ));
         $this->assertFalse($DB->record_exists('tool_oneroster_user', ['userid' => $this->users['s1']]));
         $this->assertFalse($DB->record_exists('tool_oneroster_enrolment', ['userid' => $this->users['s1']]));
         $this->assertTrue($DB->record_exists('tool_oneroster_user', ['userid' => $this->users['s2']]));
 
-        provider::delete_data_for_users(new approved_userlist($system, 'tool_oneroster',
-            [$this->users['s2'], $this->adminid]));
+        provider::delete_data_for_users(new approved_userlist(
+            $system,
+            'tool_oneroster',
+            [$this->users['s2'], $this->adminid]
+        ));
         $this->assertFalse($DB->record_exists('tool_oneroster_user', ['userid' => $this->users['s2']]));
         $this->assertFalse($DB->record_exists('tool_oneroster_import', ['userid' => $this->adminid]));
         $this->assertEquals(1, $DB->count_records('tool_oneroster_import', ['userid' => 0]));

@@ -106,8 +106,10 @@ final class importer_test extends oneroster_testcase {
         $this->assertSame(roster_builder::person_uuid('s1'), $link->uuid);
         $this->assertSame('active', $link->status);
         $this->assertSame(roster_builder::SCHOOLCODE, $link->schoolidentifier);
-        $this->assertSame(roster_builder::BOARDCODE,
-            $DB->get_field('tool_oneroster_user', 'schoolidentifier', ['userid' => $this->userid('b1')]));
+        $this->assertSame(
+            roster_builder::BOARDCODE,
+            $DB->get_field('tool_oneroster_user', 'schoolidentifier', ['userid' => $this->userid('b1')])
+        );
         $this->assertEquals(9, $DB->count_records('tool_oneroster_user'));
 
         // Enrolments: manual, roles owned by this plugin, attendance number kept.
@@ -188,8 +190,10 @@ final class importer_test extends oneroster_testcase {
         [$insql, $params] = $DB->get_in_or_equal($userids);
         $DB->set_field_select('user', 'timemodified', 1, "id $insql", $params);
         $counts = [];
-        foreach (['user', 'course', 'course_categories', 'role_assignments', 'user_enrolments', 'tool_oneroster_user',
-                'tool_oneroster_org', 'tool_oneroster_class', 'tool_oneroster_enrolment'] as $table) {
+        foreach (
+            ['user', 'course', 'course_categories', 'role_assignments', 'user_enrolments', 'tool_oneroster_user',
+                'tool_oneroster_org', 'tool_oneroster_class', 'tool_oneroster_enrolment'] as $table
+        ) {
             $counts[$table] = $DB->count_records($table);
         }
 
@@ -274,8 +278,11 @@ final class importer_test extends oneroster_testcase {
         $new = $this->courseid('2026年度 5年2組');
 
         $files = roster_builder::files('valid');
-        $files['enrollments.csv'] = str_replace('"y26-cls-1","y26-school","y26-u-s3"', '"y26-cls-2","y26-school","y26-u-s3"',
-            $files['enrollments.csv']);
+        $files['enrollments.csv'] = str_replace(
+            '"y26-cls-1","y26-school","y26-u-s3"',
+            '"y26-cls-2","y26-school","y26-u-s3"',
+            $files['enrollments.csv']
+        );
         $path = make_request_directory() . '/RO_20260402_' . roster_builder::SCHOOLCODE . '.zip';
         $zip = new \ZipArchive();
         $zip->open($path, \ZipArchive::CREATE);

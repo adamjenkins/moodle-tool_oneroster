@@ -82,8 +82,11 @@ final class course_mapper extends mapper {
             $this->plan->record('course', 'add');
             if (!$this->commit) {
                 $map[$sourcedid] = 0;
-                $this->unique_shortname($this->fill(self::config('courseshortnametemplate', self::DEFAULT_SHORTNAME),
-                    $vars, $classkey));
+                $this->unique_shortname($this->fill(
+                    self::config('courseshortnametemplate', self::DEFAULT_SHORTNAME),
+                    $vars,
+                    $classkey
+                ));
                 continue;
             }
             $courseid = $this->create_course($class, $school, $vars, $classkey);
@@ -169,7 +172,8 @@ final class course_mapper extends mapper {
         $courseconfig = get_config('moodlecourse');
         $fullname = $this->fill(self::config('coursenametemplate', self::DEFAULT_FULLNAME), $vars, $classkey);
         $shortname = $this->unique_shortname(
-            $this->fill(self::config('courseshortnametemplate', self::DEFAULT_SHORTNAME), $vars, $classkey));
+            $this->fill(self::config('courseshortnametemplate', self::DEFAULT_SHORTNAME), $vars, $classkey)
+        );
 
         $data = (object) [
             'category' => $school['categoryid'],
@@ -191,7 +195,12 @@ final class course_mapper extends mapper {
                 }
             }
         }
+        global $DB;
+
         $course = create_course($data);
+        // Rostered pupils usually have no email address, and a welcome message that cannot be sent
+        // throws in core (message manager), so courses this importer creates never send one.
+        $DB->set_field('enrol', 'customint1', ENROL_DO_NOT_SEND_EMAIL, ['courseid' => $course->id, 'enrol' => 'manual']);
         return (int) $course->id;
     }
 
@@ -242,7 +251,7 @@ final class course_mapper extends mapper {
      * short names stay distinct.
      *
      * @param string $template
-     * @param array<string, string> $vars
+     * @param array $vars (array<string,string>)
      * @param string $classkey
      * @return string
      */

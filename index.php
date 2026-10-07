@@ -56,7 +56,9 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('importroster', 'tool_oneroster'));
 $form->display();
 if (has_capability('tool/oneroster:viewhistory', context_system::instance())) {
-    echo html_writer::div(html_writer::link(new moodle_url('/admin/tool/oneroster/history.php'),
-        get_string('history', 'tool_oneroster')), 'mt-3');
+    echo html_writer::div(html_writer::link(
+        new moodle_url('/admin/tool/oneroster/history.php'),
+        get_string('history', 'tool_oneroster')
+    ), 'mt-3');
 }
 echo $OUTPUT->footer();
