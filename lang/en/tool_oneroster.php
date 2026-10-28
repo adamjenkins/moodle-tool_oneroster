@@ -148,6 +148,7 @@ $string['issue_schoolyearinvalid'] = 'The schoolYear "{$a}" is not a four-digit 
 $string['issue_sessiontitle'] = 'The title of a school-year session should be the year followed by 年度, for example 2026年度.';
 $string['issue_sessiontypeignored'] = 'The session type "{$a}" is not schoolYear; it is not used for the academic year.';
 $string['issue_shussekinoinvalid'] = 'The attendance number (ShussekiNo) is not 1 to 4 digits and was not recorded.';
+$string['issue_siteadminskipped'] = 'This UUID belongs to a site administrator. An import never changes an administrator\'s account; the row was skipped.';
 $string['issue_sourcedidduplicate'] = 'This sourcedId repeats an earlier row; the row was skipped.';
 $string['issue_unknownparent'] = 'The parent organisation is not in orgs.csv.';
 $string['issue_unknownref'] = '{$a} refers to a record that is not in the package.';

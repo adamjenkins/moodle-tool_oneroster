@@ -13,3 +13,5 @@
   purge of departed users after a retention period.
 - Soft integration with ltisource_eportal (UUID, profile values, school codes).
 - Privacy provider.
+- Security: a roster package can no longer change, suspend or unenrol a site administrator's
+  account (a matching row is skipped with an error; departures skip admins).

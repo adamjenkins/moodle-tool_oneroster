@@ -66,6 +66,10 @@ final class rollover extends mapper {
             if (isset($present[(int) $link->userid]) || isset($this->roster->protecteduuids[$link->uuid])) {
                 continue;
             }
+            if (is_siteadmin((int) $link->userid)) {
+                // A stale or planted link must never suspend or unenrol a site administrator.
+                continue;
+            }
             $count++;
             if ($departaction === 'none') {
                 continue;
@@ -90,6 +94,9 @@ final class rollover extends mapper {
     public static function depart_user(\stdClass $link, string $departaction): void {
         global $DB;
 
+        if (is_siteadmin((int) $link->userid)) {
+            return;
+        }
         if ($departaction === 'suspend') {
             $suspended = $DB->get_field('user', 'suspended', ['id' => $link->userid, 'deleted' => 0]);
             if ($suspended !== false && (int) $suspended === 0) {

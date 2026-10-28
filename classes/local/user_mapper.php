@@ -95,6 +95,13 @@ final class user_mapper extends mapper {
                     $this->row_error('userdeleted', $line, null);
                     continue;
                 }
+                if (is_siteadmin($existing)) {
+                    // A roster never manages a site administrator: rewriting the email or
+                    // username would let an importer take the account over (core's
+                    // tool_uploaduser skips admins too). No link is saved, so no departure.
+                    $this->row_error('siteadminskipped', $line, $userid);
+                    continue;
+                }
                 if ($this->update_user($existing, $user, $link, $profile, $schoolidentifier)) {
                     $map[$sourcedid] = $userid;
                 }
