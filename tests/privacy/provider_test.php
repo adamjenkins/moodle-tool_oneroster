@@ -82,8 +82,8 @@ final class provider_test extends provider_testcase {
         $collection = provider::get_metadata(new \core_privacy\local\metadata\collection('tool_oneroster'));
         $names = array_map(fn($item) => $item->get_name(), $collection->get_collection());
         foreach (
-            ['tool_oneroster_user', 'tool_oneroster_enrolment', 'tool_oneroster_import', 'core_user', 'core_role',
-                'ltisource'] as $name
+            ['tool_oneroster_user', 'tool_oneroster_enrolment', 'tool_oneroster_import', 'core_files', 'core_user',
+                'core_role', 'ltisource'] as $name
         ) {
             $this->assertContains($name, $names);
         }
@@ -164,5 +164,53 @@ final class provider_test extends provider_testcase {
         provider::delete_data_for_all_users_in_context($system);
         $this->assertEquals(0, $DB->count_records('tool_oneroster_user'));
         $this->assertEquals(0, $DB->count_records('tool_oneroster_enrolment'));
+    }
+
+    /**
+     * A staged package survives a per-user delete and is removed when everyone's data is deleted.
+     *
+     * @return void
+     */
+    public function test_delete_all_removes_staged_packages(): void {
+        $system = \context_system::instance();
+        $fs = get_file_storage();
+        $importid = $this->get_import_id();
+        $fs->create_file_from_string([
+            'contextid' => $system->id,
+            'component' => 'tool_oneroster',
+            'filearea' => 'package',
+            'itemid' => $importid,
+            'filepath' => '/',
+            'filename' => 'RO_20260401_B113210000014.zip',
+        ], 'staged');
+        $other = \context_coursecat::instance(\core_course_category::get_default()->id);
+        $fs->create_file_from_string([
+            'contextid' => $other->id,
+            'component' => 'tool_oneroster',
+            'filearea' => 'package',
+            'itemid' => $importid,
+            'filepath' => '/',
+            'filename' => 'elsewhere.zip',
+        ], 'other');
+
+        provider::delete_data_for_users(new approved_userlist($system, 'tool_oneroster', [$this->users['s1']]));
+        $this->assertCount(1, $fs->get_area_files($system->id, 'tool_oneroster', 'package', false, 'id', false));
+
+        provider::delete_data_for_all_users_in_context($other);
+        $this->assertCount(1, $fs->get_area_files($system->id, 'tool_oneroster', 'package', false, 'id', false));
+
+        provider::delete_data_for_all_users_in_context($system);
+        $this->assertCount(0, $fs->get_area_files($system->id, 'tool_oneroster', 'package', false, 'id', false));
+        $this->assertCount(1, $fs->get_area_files($other->id, 'tool_oneroster', 'package', false, 'id', false));
+    }
+
+    /**
+     * Id of the import run in setUp().
+     *
+     * @return int
+     */
+    private function get_import_id(): int {
+        global $DB;
+        return (int) $DB->get_field('tool_oneroster_import', 'id', ['userid' => $this->adminid], MUST_EXIST);
     }
 }

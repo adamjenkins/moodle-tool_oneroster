@@ -28,7 +28,10 @@ use core_privacy\local\request\writer;
  * Privacy provider for tool_oneroster.
  *
  * All rows are site-level and live in the system context. demographics.csv is never read and
- * userProfiles.csv passwords are never stored, so neither appears here.
+ * userProfiles.csv passwords are never stored, so neither appears here. An uploaded package is
+ * staged in the 'package' file area (system context, itemid = import id) until it is committed
+ * or the purge_departed task removes it (after a day); it is declared through core_files. A ZIP
+ * cannot be split per user, so staged packages are removed only when everyone's data is deleted.
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -66,6 +69,7 @@ class provider implements
             'filename' => 'privacy:metadata:tool_oneroster_import:filename',
             'timecreated' => 'privacy:metadata:tool_oneroster_import:timecreated',
         ], 'privacy:metadata:tool_oneroster_import');
+        $collection->add_subsystem_link('core_files', [], 'privacy:metadata:core_files');
         $collection->add_subsystem_link('core_user', [], 'privacy:metadata:core_user');
         $collection->add_subsystem_link('core_role', [], 'privacy:metadata:core_role');
         $collection->add_plugintype_link('ltisource', [], 'privacy:metadata:ltisource');
@@ -184,6 +188,7 @@ class provider implements
         $DB->delete_records('tool_oneroster_user');
         $DB->delete_records('tool_oneroster_enrolment');
         $DB->set_field('tool_oneroster_import', 'userid', 0);
+        get_file_storage()->delete_area_files($context->id, 'tool_oneroster', 'package');
     }
 
     /**

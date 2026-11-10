@@ -133,6 +133,7 @@ $string['issue_notutf8'] = 'The file is not UTF-8 encoded. Save it as UTF-8 (not
 $string['issue_notzip'] = 'The file is not a ZIP archive.';
 $string['issue_onerosterversion'] = 'oneroster.version is "{$a}". Accepted values are 1.2_JP and 1.2.';
 $string['issue_orgtypeignored'] = 'The organisation type "{$a}" is not school or district; the row was ignored.';
+$string['issue_packagetoolarge'] = 'The roster files in the package add up to more than {$a} MB uncompressed.';
 $string['issue_parentcategorymissing'] = 'The configured parent category does not exist; school categories are created at the top level.';
 $string['issue_passwordignored'] = 'Passwords in this file are never stored.';
 $string['issue_preferrednamemissing'] = 'The display name (preferredFamilyName / preferredGivenName) is empty.';
@@ -185,6 +186,7 @@ $string['packagerejected'] = 'The package cannot be imported. Correct the errors
 $string['parentcategory'] = 'Parent category for schools';
 $string['parentcategory_desc'] = 'One course category is created for each school (named after the school, ID number = school code) inside this category.';
 $string['pluginname'] = 'OneRoster roster import';
+$string['privacy:metadata:core_files'] = 'An uploaded roster package (ZIP), which holds the names, email addresses and user identifiers of the people in the roster, is kept in the file area until the import is confirmed. A package that is not confirmed is removed by the scheduled task after one day.';
 $string['privacy:metadata:core_role'] = 'The importer assigns course roles to imported users.';
 $string['privacy:metadata:core_user'] = 'The importer creates and updates user accounts (names, kana readings, username, email) from the roster.';
 $string['privacy:metadata:ltisource'] = 'When ltisource_eportal is installed, the importer passes it the user identifier (UUID) and learning e-portal profile values (school code, grade code, main class, attendance number, display name).';

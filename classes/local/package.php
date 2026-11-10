@@ -27,8 +27,11 @@ namespace tool_oneroster\local;
  *   V6 requires bulk for every file it uses (V6 p.92-93), and delta mode is deferred.
  * - The ZIP name RO_YYYYMMDD_<code>.zip is checked as a warning only.
  *
- * Entries are read with ZipArchive::getFromName() and never extracted to disk, so a hostile
- * entry name cannot write outside a temporary directory.
+ * Entries are read with ZipArchive::getFromIndex() and never extracted to disk, so a hostile
+ * entry name cannot write outside a temporary directory. Only manifest.csv, the required files
+ * and userProfiles.csv are read into memory; demographics.csv and files outside the rostering
+ * profile are only noted as present. The files read are capped at MAXFILESIZE each and
+ * MAXTOTALSIZE together (uncompressed).
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -43,11 +46,15 @@ final class package {
     public const VERSIONS = ['1.2_JP', '1.2'];
     /** @var int largest uncompressed CSV accepted (bytes); a 5,000-user roster is far below this. */
     public const MAXFILESIZE = 200 * 1024 * 1024;
+    /** @var int largest total uncompressed size of the CSV files read from one package (bytes). */
+    public const MAXTOTALSIZE = 300 * 1024 * 1024;
 
     /** @var array<string, string> manifest propertyName => value */
     private array $manifest = [];
-    /** @var array<string, string> CSV base name (without .csv) => raw content */
+    /** @var array<string, string> CSV base name (without .csv) => raw content, for the files that are read */
     private array $contents = [];
+    /** @var array<string, bool> CSV base name (without .csv) => true, for every CSV at the ZIP root */
+    private array $present = [];
     /** @var array<string, csv_reader|null> parsed readers cache */
     private array $readers = [];
     /** @var string display name of the ZIP */
@@ -61,9 +68,15 @@ final class package {
      * @param string $path path of the ZIP on disk
      * @param string $filename original file name (used for the name check and in reports)
      * @param validation_result $result issues are added here
+     * @param int $maxtotalsize total uncompressed size cap for the files read (bytes; tests pass a smaller one)
      * @return self|null null when the package cannot be used (a fatal issue was added)
      */
-    public static function open(string $path, string $filename, validation_result $result): ?self {
+    public static function open(
+        string $path,
+        string $filename,
+        validation_result $result,
+        int $maxtotalsize = self::MAXTOTALSIZE
+    ): ?self {
         $package = new self();
         $package->filename = $filename;
         $package->contenthash = (string) sha1_file($path);
@@ -77,6 +90,7 @@ final class package {
             $result->fatal('notzip');
             return null;
         }
+        $totalsize = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $stat = $zip->statIndex($i);
             $name = (string) $stat['name'];
@@ -92,8 +106,20 @@ final class package {
             if (!str_ends_with($name, '.csv')) {
                 continue;
             }
+            $base = substr($name, 0, -4);
+            $package->present[$base] = true;
+            if (!in_array($base, self::files_to_read(), true)) {
+                // Demographics and non-rostering files are never loaded, only reported as present.
+                continue;
+            }
             if ($stat['size'] > self::MAXFILESIZE) {
                 $result->fatal('filetoolarge', $name);
+                $zip->close();
+                return null;
+            }
+            $totalsize += (int) $stat['size'];
+            if ($totalsize > $maxtotalsize) {
+                $result->fatal('packagetoolarge', '', 0, (int) ceil($maxtotalsize / (1024 * 1024)));
                 $zip->close();
                 return null;
             }
@@ -103,7 +129,7 @@ final class package {
                 $zip->close();
                 return null;
             }
-            $package->contents[substr($name, 0, -4)] = $content;
+            $package->contents[$base] = $content;
         }
         $zip->close();
 
@@ -115,6 +141,15 @@ final class package {
             return null;
         }
         return $package;
+    }
+
+    /**
+     * Base names of the CSV files whose content is read.
+     *
+     * @return string[]
+     */
+    private static function files_to_read(): array {
+        return array_merge(['manifest', 'userProfiles'], self::REQUIRED_FILES);
     }
 
     /**
@@ -162,21 +197,21 @@ final class package {
             if ($mode !== 'bulk') {
                 $result->fatal('requiredbulk', 'manifest.csv', 0, $file);
                 $ok = false;
-            } else if (!isset($this->contents[$file])) {
+            } else if (!isset($this->present[$file])) {
                 $result->fatal('missingfile', $file . '.csv', 0, $file . '.csv');
                 $ok = false;
             }
         }
         foreach (self::OPTIONAL_FILES as $file) {
             $mode = $this->manifest['file.' . $file] ?? 'absent';
-            if ($mode === 'bulk' && !isset($this->contents[$file])) {
+            if ($mode === 'bulk' && !isset($this->present[$file])) {
                 $result->fatal('missingfile', $file . '.csv', 0, $file . '.csv');
                 $ok = false;
-            } else if ($mode === 'absent' && isset($this->contents[$file])) {
+            } else if ($mode === 'absent' && isset($this->present[$file])) {
                 $result->warning('filenotinmanifest', $file . '.csv', 0, $file . '.csv');
             }
         }
-        foreach (array_keys($this->contents) as $file) {
+        foreach (array_keys($this->present) as $file) {
             if (
                 $file === 'manifest' || in_array($file, self::REQUIRED_FILES, true)
                     || in_array($file, self::OPTIONAL_FILES, true)
@@ -205,7 +240,7 @@ final class package {
      * @return bool
      */
     public function has_file(string $name): bool {
-        return isset($this->contents[$name]);
+        return isset($this->present[$name]);
     }
 
     /**
@@ -213,7 +248,7 @@ final class package {
      *
      * @param string $name base name without .csv
      * @param validation_result $result
-     * @return csv_reader|null null when absent or unreadable
+     * @return csv_reader|null null when absent, unreadable or never read (demographics, non-rostering files)
      */
     public function get_reader(string $name, validation_result $result): ?csv_reader {
         if (!array_key_exists($name, $this->readers)) {
