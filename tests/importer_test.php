@@ -354,4 +354,96 @@ final class importer_test extends oneroster_testcase {
         $this->assertSame(0, $importer->get_plan()->get('user', 'add'));
         $this->assertSame([$s1 => roster_builder::person_uuid('s1')], api::get_user_links([$s1]));
     }
+
+    /**
+     * A validated import is committed once; a second commit of the same import is refused.
+     *
+     * @return void
+     */
+    public function test_import_is_committed_only_once(): void {
+        global $DB;
+
+        $path = $this->build_package('valid');
+        $importid = (new importer($path, basename($path)))->execute(false);
+        (new importer($path, basename($path)))->execute(true, $importid);
+        $this->assertSame('committed', $DB->get_field('tool_oneroster_import', 'status', ['id' => $importid]));
+
+        try {
+            (new importer($path, basename($path)))->execute(true, $importid);
+            $this->fail('A second commit of the same import must be refused.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error:notconfirmable', $e->errorcode);
+        }
+        $this->assertSame('committed', $DB->get_field('tool_oneroster_import', 'status', ['id' => $importid]));
+        $this->assertEquals(1, $DB->count_records('tool_oneroster_import'));
+    }
+
+    /**
+     * Pupils without an email address are enrolled, and the importer's courses send no welcome message.
+     *
+     * @return void
+     */
+    public function test_pupils_without_email_are_enrolled(): void {
+        global $DB;
+
+        $importer = $this->run_import('valid');
+        $this->assertFalse($importer->get_result()->is_fatal());
+        $this->assertNotContains('exception', $this->issue_codes($importer));
+        $s1 = $this->userid('s1');
+        $this->assertSame('', $DB->get_field('user', 'email', ['id' => $s1]));
+        $courseid = $this->courseid('2026年度 5年1組');
+        $this->assertTrue(is_enrolled(\context_course::instance($courseid), $s1, '', true));
+        foreach ($DB->get_records('tool_oneroster_class') as $class) {
+            $this->assertEquals(
+                ENROL_DO_NOT_SEND_EMAIL,
+                $DB->get_field('enrol', 'customint1', ['courseid' => $class->courseid, 'enrol' => 'manual'])
+            );
+        }
+    }
+
+    /**
+     * A user the roster disables (enabledUser = false) is suspended and logged out.
+     *
+     * @return void
+     */
+    public function test_disabled_user_is_logged_out(): void {
+        global $DB;
+
+        $this->run_import('valid');
+        $s1 = $this->userid('s1');
+        $handler = new \core\tests\session\mock_handler();
+        $handler->add_test_session((object) ['sid' => md5('tool_oneroster-s1'), 'userid' => $s1]);
+        $this->assertEquals(1, $DB->count_records('sessions', ['userid' => $s1]));
+
+        $this->run_import('disabled-user');
+
+        $this->assertEquals(1, $DB->get_field('user', 'suspended', ['id' => $s1]));
+        $this->assertEquals(0, $DB->count_records('sessions', ['userid' => $s1]));
+    }
+
+    /**
+     * Values longer than Moodle's columns are row errors (username, email, sourcedId) or shortened (names),
+     * never a failed import.
+     *
+     * @return void
+     */
+    public function test_overlong_values(): void {
+        global $DB;
+
+        $importer = $this->run_import('long-values');
+        $codes = $this->issue_codes($importer);
+
+        $this->assertFalse($importer->get_result()->is_fatal());
+        $this->assertNotContains('exception', $codes);
+        foreach (['nametruncated', 'usernametoolong', 'emailtoolong', 'sourcedidtoolong'] as $code) {
+            $this->assertContains($code, $codes);
+        }
+        $this->assertSame(
+            \core_text::substr(str_repeat('長', 101), 0, 100),
+            $DB->get_field('user', 'lastname', ['id' => $this->userid('s1')])
+        );
+        // s2, s3 and s4 were skipped; the other six people were imported.
+        $this->assertEquals(6, $DB->count_records('tool_oneroster_user'));
+        $this->assertFalse($DB->record_exists('user', ['username' => roster_builder::username('s4'), 'deleted' => 0]));
+    }
 }

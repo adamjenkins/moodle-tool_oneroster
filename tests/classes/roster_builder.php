@@ -27,7 +27,8 @@ namespace tool_oneroster\tests;
  *
  * Variants: valid, kana-hiragana, kana-halfwidth, missing-uuid, bad-checkdigit,
  * bool-uppercase, duplicate-uuid, delta-manifest, manifest-12, missing-file, bom, not-utf8,
- * demographics, userprofiles, uppercase-uuid, nextyear, perf (option 'students').
+ * demographics, userprofiles, uppercase-uuid, disabled-user, long-values, nextyear,
+ * perf (option 'students').
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -425,6 +426,25 @@ final class roster_builder {
                 break;
             case 'duplicate-uuid':
                 $data['users'][$userindex['s4']]['userMasterIdentifier'] = self::person_uuid('s3');
+                break;
+            case 'disabled-user':
+                $data['users'][$userindex['s1']]['enabledUser'] = 'false';
+                break;
+            case 'long-values':
+                // Longer than Moodle's columns: user.lastname, username and email are 100 characters,
+                // sourcedIds are stored in 255-character columns (the OneRoster binding allows up to 255).
+                $data['users'][$userindex['s1']]['familyName'] = str_repeat('長', 101);
+                $data['users'][$userindex['s2']]['username'] = str_repeat('a', 101);
+                $data['users'][$userindex['s3']]['email'] = str_repeat('e', 50) . '@' . str_repeat('d', 39) . '.example.jp';
+                $long = str_repeat('x', 256);
+                $data['users'][$userindex['s4']]['sourcedId'] = $long;
+                foreach (['roles', 'enrollments'] as $file) {
+                    foreach ($data[$file] as $i => $row) {
+                        if ($row['userSourcedId'] === 'y26-u-s4') {
+                            $data[$file][$i]['userSourcedId'] = $long;
+                        }
+                    }
+                }
                 break;
             case 'missing-file':
                 unset($data['roles']);

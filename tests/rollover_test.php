@@ -204,4 +204,50 @@ final class rollover_test extends oneroster_testcase {
         $this->assertFalse($DB->record_exists('tool_oneroster_user', ['userid' => $s6]));
         $this->assertFalse($DB->record_exists('tool_oneroster_enrolment', ['userid' => $s6]));
     }
+
+    /**
+     * A departed account that was reactivated by hand, or whose link changed after it departed, is not purged.
+     *
+     * @return void
+     */
+    public function test_purge_skips_reactivated_and_changed_accounts(): void {
+        global $DB;
+
+        $this->run_import('valid');
+        $this->run_import('nextyear');
+        $s6 = $this->userid('s6');
+        $t2 = $this->userid('t2');
+        $now = time();
+
+        // An administrator lets s6 log in again.
+        \core\user::update_user((object) ['id' => $s6, 'suspended' => 0], false);
+
+        $this->assertSame(1, rollover::purge_departed(30, $now + 31 * DAYSECS));
+        $this->assertEquals(0, $DB->get_field('user', 'deleted', ['id' => $s6]));
+        $this->assertEquals(1, $DB->get_field('user', 'deleted', ['id' => $t2]));
+        $this->assertTrue($DB->record_exists('tool_oneroster_user', ['userid' => $s6]));
+
+        // Suspended again, but its link was changed after the departure: still kept.
+        \core\user::update_user((object) ['id' => $s6, 'suspended' => 1], false);
+        $link = $DB->get_record('tool_oneroster_user', ['userid' => $s6], '*', MUST_EXIST);
+        $DB->set_field('tool_oneroster_user', 'timemodified', $link->timedeparted + 10, ['id' => $link->id]);
+        $this->assertSame(0, rollover::purge_departed(30, $now + 31 * DAYSECS));
+        $this->assertEquals(0, $DB->get_field('user', 'deleted', ['id' => $s6]));
+    }
+
+    /**
+     * With the "remove from courses" departure action accounts stay active, so they are never purged.
+     *
+     * @return void
+     */
+    public function test_purge_skips_unenrolled_active_accounts(): void {
+        global $DB;
+
+        $this->run_import('valid');
+        $this->run_import('nextyear', true, 'unenrol');
+        $s6 = $this->userid('s6');
+
+        $this->assertSame(0, rollover::purge_departed(30, time() + 31 * DAYSECS));
+        $this->assertEquals(0, $DB->get_field('user', 'deleted', ['id' => $s6]));
+    }
 }

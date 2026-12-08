@@ -21,6 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/oneroster_testcase.php');
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use tool_oneroster\local\identity_bridge;
 use tool_oneroster\local\rollover;
 use tool_oneroster\tests\roster_builder;
 
@@ -36,6 +37,7 @@ use tool_oneroster\tests\roster_builder;
  */
 #[CoversClass(local\user_mapper::class)]
 #[CoversClass(rollover::class)]
+#[CoversClass(identity_bridge::class)]
 final class siteadmin_test extends oneroster_testcase {
     /**
      * Link the admin account to a UUID, as an identity-layer match would.
@@ -97,5 +99,34 @@ final class siteadmin_test extends oneroster_testcase {
 
         rollover::depart_user($DB->get_record('tool_oneroster_user', ['userid' => $before->id]), 'suspend');
         $this->assertEquals(0, $DB->get_field('user', 'suspended', ['id' => $before->id]));
+    }
+
+    /**
+     * Identity layer present: a package UUID that ltisource_eportal resolves to an admin is skipped too.
+     *
+     * Runs only where ltisource_eportal is installed (CI adds it); skipped otherwise.
+     *
+     * @return void
+     */
+    public function test_admin_uuid_from_identity_layer_is_skipped(): void {
+        global $DB;
+
+        identity_bridge::force_availability(null);
+        if (!(new identity_bridge())->is_available()) {
+            $this->markTestSkipped('ltisource_eportal is not installed on this site.');
+        }
+        $admin = get_admin();
+        \ltisource_eportal\identity::assign_uuid((int) $admin->id, roster_builder::person_uuid('s1'), 'portal');
+        $before = $DB->get_record('user', ['id' => $admin->id], '*', MUST_EXIST);
+
+        $importer = $this->run_import('valid');
+
+        $this->assertContains('siteadminskipped', $this->issue_codes($importer));
+        $after = $DB->get_record('user', ['id' => $admin->id], '*', MUST_EXIST);
+        foreach (['username', 'email', 'firstname', 'lastname', 'suspended'] as $field) {
+            $this->assertSame($before->$field, $after->$field, $field);
+        }
+        $this->assertFalse($DB->record_exists('tool_oneroster_user', ['userid' => $admin->id]));
+        $this->assertFalse($DB->record_exists('tool_oneroster_enrolment', ['userid' => $admin->id]));
     }
 }
