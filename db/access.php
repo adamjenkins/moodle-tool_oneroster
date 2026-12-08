@@ -26,6 +26,8 @@ defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
     // Validate and commit OneRoster packages: creates users, courses, categories and enrolments.
+    // Equivalent to user management: a package can change the username and email of any account it
+    // matches by UUID (site admins excepted), so grant it only to roles trusted with moodle/user:update.
     'tool/oneroster:import' => [
         'riskbitmask' => RISK_PERSONAL | RISK_DATALOSS | RISK_CONFIG,
         'captype' => 'write',

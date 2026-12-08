@@ -24,7 +24,7 @@ use tool_oneroster\event\import_started;
  * Runs one roster package: validate, then dry run or commit.
  *
  * Order: academicSessions → orgs (categories) → classes (courses) → users → enrollments →
- * departures → archiving (INTL-SPEC-NOTES §1.4 dependency order). A commit runs in one
+ * departures → archiving (each file after the files it refers to). A commit runs in one
  * database transaction: a package-level failure or exception leaves the site unchanged. Row
  * errors skip the row and are reported; they do not abort the commit.
  *
@@ -82,6 +82,9 @@ final class importer {
         $contenthash = (string) sha1_file($this->path);
 
         if ($importid) {
+            if ($commit) {
+                self::claim_for_commit($importid);
+            }
             $record = $DB->get_record('tool_oneroster_import', ['id' => $importid], '*', MUST_EXIST);
         } else {
             $record = (object) [
@@ -145,6 +148,36 @@ final class importer {
             }
         }
         return $importid;
+    }
+
+    /**
+     * Mark a checked import as being committed, so a double submit or a second administrator
+     * cannot commit it again at the same time.
+     *
+     * Under a lock, the row must still be 'validated'; it becomes 'committing' until execute()
+     * writes the outcome ('committed' or 'failed').
+     *
+     * @param int $importid
+     * @return void
+     * @throws \moodle_exception error:notconfirmable when it was already committed, failed or is running
+     */
+    private static function claim_for_commit(int $importid): void {
+        global $DB;
+
+        $factory = \core\lock\lock_config::get_lock_factory('tool_oneroster');
+        $lock = $factory->get_lock('import' . $importid, 10);
+        if (!$lock) {
+            throw new \moodle_exception('error:notconfirmable', 'tool_oneroster');
+        }
+        try {
+            $status = $DB->get_field('tool_oneroster_import', 'status', ['id' => $importid], MUST_EXIST);
+            if ($status !== 'validated') {
+                throw new \moodle_exception('error:notconfirmable', 'tool_oneroster');
+            }
+            $DB->set_field('tool_oneroster_import', 'status', 'committing', ['id' => $importid]);
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

@@ -25,11 +25,11 @@ use tool_oneroster\local\identity_bridge;
 use tool_oneroster\tests\roster_builder;
 
 /**
- * Tests for the soft dependency on ltisource_eportal (RELATIONS §3.1, §3.2).
+ * Tests for the optional dependency on ltisource_eportal (present and absent).
  *
  * The absent path is simulated with identity_bridge::force_availability(false), because
  * PHPUnit cannot uninstall a plugin. The present path runs only where ltisource_eportal is
- * installed (the 5.3 test site in the final pass) and is skipped otherwise.
+ * installed (CI adds it) and is skipped otherwise.
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -129,7 +129,7 @@ final class identity_bridge_test extends oneroster_testcase {
     }
 
     /**
-     * Present: an account pre-registered with a portal UUID (V6 p.97-98, OR-13 ②) is adopted.
+     * Present: an account pre-registered with a portal UUID (V6 p.97-98, source ②) is adopted.
      *
      * @return void
      */
@@ -152,7 +152,7 @@ final class identity_bridge_test extends oneroster_testcase {
     }
 
     /**
-     * Present: a UUID conflict is a row error and nothing else of that user changes (D-8).
+     * Present: a UUID conflict is a row error and nothing else of that user changes (V6 p.79).
      *
      * @return void
      */

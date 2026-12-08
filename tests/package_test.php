@@ -66,7 +66,7 @@ final class package_test extends \advanced_testcase {
     }
 
     /**
-     * The published Japan Profile's "1.2" is accepted with a notice (OR-17).
+     * The published Japan Profile's "1.2" is accepted with a notice (V6 p.92 expects 1.2_JP).
      *
      * @return void
      */
@@ -101,7 +101,7 @@ final class package_test extends \advanced_testcase {
     }
 
     /**
-     * The RO_YYYYMMDD_<code>.zip name is a warning only (OR-2).
+     * The RO_YYYYMMDD_<code>.zip name is a warning only (V6 p.89).
      *
      * @return void
      */

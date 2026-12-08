@@ -197,6 +197,13 @@ if ($hassiteconfig) {
         );
         $importdir->set_updatedcallback('tool_oneroster\task\import_from_directory::importdir_updated');
         $settings->add($importdir);
+        $settings->add(new admin_setting_configtext(
+            'tool_oneroster/failedpackagedays',
+            new lang_string('failedpackagedays', 'tool_oneroster'),
+            new lang_string('failedpackagedays_desc', 'tool_oneroster'),
+            \tool_oneroster\task\import_from_directory::DEFAULT_KEEPDAYS,
+            PARAM_INT
+        ));
     }
 
     $ADMIN->add('tool_oneroster', $settings);

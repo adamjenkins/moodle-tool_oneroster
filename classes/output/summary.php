@@ -25,6 +25,11 @@ use tool_oneroster\local\validation_result;
 /**
  * Summary of one import (dry run or commit): counts, notices and issues.
  *
+ * The two tables rendered from this data are deliberately not sortable: the counts table is a
+ * fixed matrix (what kind of record × what happens to it), and the issues table lists issues in
+ * file and row order, which is the order the administrator works through the package in. The
+ * import history (history_table) is sortable.
+ *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

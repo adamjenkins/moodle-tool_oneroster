@@ -17,8 +17,8 @@
 namespace tool_oneroster\local;
 
 /**
- * Maps OneRoster orgs: one course category per school (owner decision 7), codes pushed to
- * ltisource_eportal (RELATIONS §3.1 step 5), every org recorded in tool_oneroster_org.
+ * Maps OneRoster orgs: one course category per school, school and board codes pushed to
+ * ltisource_eportal when it is installed, every org recorded in tool_oneroster_org.
  *
  * Categories are found by our org record, then adopted by idnumber (= school code), then
  * created under the configured parent. An admin's own renaming of a category is kept; the

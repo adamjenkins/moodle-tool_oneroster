@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Performance test: a 5,000-pupil roster (TASKLIST "performance test with 5,000+ users").
+ * Performance test: a 5,000-pupil roster.
  *
  * Long-running: runs only with PHPUNIT_LONGTEST enabled and is grouped tool_oneroster_perf,
  * e.g. vendor/bin/phpunit --group tool_oneroster_perf (with PHPUNIT_LONGTEST in config.php).

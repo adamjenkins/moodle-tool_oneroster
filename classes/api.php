@@ -19,8 +19,8 @@ namespace tool_oneroster;
 /**
  * Public PHP API of the OneRoster importer for sibling plugins.
  *
- * Contract: dev-docs/gakushu-e-portal/RELATIONS.md §3.4. Raw data access only: callers check
- * capabilities and context themselves (RELATIONS §0).
+ * Used by ltisource_eportal, report_eportal and block_eportal_home, always through a guarded
+ * soft call. Raw data access only: callers check capabilities and context themselves.
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>

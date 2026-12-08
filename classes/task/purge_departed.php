@@ -19,7 +19,9 @@ namespace tool_oneroster\task;
 use tool_oneroster\local\rollover;
 
 /**
- * Deletes departed users after the retention period and removes stale staged packages.
+ * Deletes departed users after the retention period and removes roster packages kept too long:
+ * uploaded packages never committed (after a day) and failed packages of the directory import
+ * (after "failedpackagedays" days).
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -46,6 +48,8 @@ class purge_departed extends \core\task\scheduled_task {
         mtrace("tool_oneroster: deleted {$deleted} departed user(s).");
         $removed = self::purge_staged_packages();
         mtrace("tool_oneroster: removed {$removed} staged roster package(s).");
+        $kept = import_from_directory::purge_kept_packages();
+        mtrace("tool_oneroster: deleted {$kept} failed roster package(s) from the import directory.");
     }
 
     /**
@@ -64,7 +68,8 @@ class purge_departed extends \core\task\scheduled_task {
         $files = $fs->get_area_files($context->id, 'tool_oneroster', 'package', false, 'itemid', false);
         foreach ($files as $file) {
             $import = $DB->get_record('tool_oneroster_import', ['id' => $file->get_itemid()]);
-            if (!$import || $import->status !== 'validated' || $import->timecreated < $now - DAYSECS) {
+            $pending = $import && in_array($import->status, ['validated', 'committing'], true);
+            if (!$pending || $import->timecreated < $now - DAYSECS) {
                 $file->delete();
                 $count++;
             }

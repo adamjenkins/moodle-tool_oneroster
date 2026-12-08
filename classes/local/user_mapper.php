@@ -19,17 +19,17 @@ namespace tool_oneroster\local;
 /**
  * Maps OneRoster users to Moodle users, keyed on userMasterIdentifier (UUID).
  *
- * Order per user (dev-docs/gakushu-e-portal/RELATIONS.md §3.1):
+ * Order per user:
  * 1. match: identity::find_userid_by_uuid(), then this plugin's own tool_oneroster_user;
- *    never sourcedId (OR-14) and never username;
+ *    never sourcedId (not persistent in the Japan Profile) and never username;
  * 2. create or update with \core\user::create_user()/update_user(), kana readings
- *    normalised into lastnamephonetic/firstnamephonetic (§3.3);
+ *    normalised into lastnamephonetic/firstnamephonetic (see \tool_oneroster\kana);
  * 3. identity::assign_uuid(..., SOURCE_ROSTER); a uuid_conflict is a row error and the user's
- *    other updates are skipped; the importer never replaces a UUID (D-8). For an existing
+ *    other updates are skipped; the importer never replaces a UUID (V6 p.79). For an existing
  *    user the UUID is checked BEFORE the other updates so that "skip" really skips them;
  *    for a new user it is assigned right after creation;
  * 4. identity::set_profile() with the eportal* values;
- * when ltisource_eportal is absent the UUID lives only in tool_oneroster_user (§3.2).
+ * when ltisource_eportal is absent the UUID lives only in tool_oneroster_user.
  *
  * Passwords are never imported. New accounts use the configured authentication method.
  *
@@ -196,6 +196,10 @@ final class user_mapper extends mapper {
 
         if ($changes) {
             \core\user::update_user((object) (['id' => $userid] + $changes), false);
+            if (($changes['suspended'] ?? null) === 1) {
+                // Disabled in the roster (enabledUser = false): end the open sessions too, as departures do.
+                \core\session\manager::destroy_user_sessions($userid);
+            }
         }
         $this->save_link($userid, $user['uuid'], $link, $schoolidentifier, $linkchanged);
         $issue = $this->bridge->update_profile($userid, $profile);
@@ -375,7 +379,7 @@ final class user_mapper extends mapper {
     }
 
     /**
-     * eportal* profile values for a user (RELATIONS §3.1 step 4).
+     * eportal* profile values for a user (written to ltisource_eportal).
      *
      * @param string $sourcedid
      * @param array $user roster user

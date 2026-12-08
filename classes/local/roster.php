@@ -20,7 +20,7 @@ namespace tool_oneroster\local;
  * Validated, normalised roster data from one package, ready for the mappers.
  *
  * Only rows that passed validation are here. Keys are the package's sourcedIds, which are
- * unique within this package only (SPEC-NOTES OR-14): nothing is persisted under them.
+ * unique within this package only (their persistence is optional in the Japan Profile): nothing is persisted under them.
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>

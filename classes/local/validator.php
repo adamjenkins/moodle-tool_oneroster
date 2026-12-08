@@ -22,14 +22,17 @@ use tool_oneroster\kana;
  * Validates a OneRoster Japan Profile package and builds the normalised roster.
  *
  * Rules and their sources:
- * - columns by name, case-sensitive, binding order (INTL-SPEC-NOTES §1.1, §1.4; SPEC-NOTES §4);
- * - bulk files carry empty status/dateLastModified (INTL §1.2);
- * - userMasterIdentifier is the user key and must be an RFC 4122 UUID (OR-12, OR-13, OR-14);
- * - kana columns are normalised to full-width katakana with a warning (OR-15, RELATIONS §3.3);
- * - grade codes from 資料3 (C-1); school-code check digit is a warning only (C-3, E-4);
- * - True/true and False/false are both accepted (E-6);
- * - parent/relative roles MUST NOT be exported (OR-3) and are ignored;
- * - every homeroom class should have a staff enrolment (OR-4), warning only;
+ * - columns by name, case-sensitive, binding order (OneRoster 1.2 CSV Binding §3, §4);
+ * - bulk files carry empty status/dateLastModified (OneRoster 1.2 CSV Binding §2.4);
+ * - userMasterIdentifier is the user key and must be an RFC 4122 UUID (V6 p.96-98);
+ * - kana columns are normalised to full-width katakana with a warning (V6 p.97);
+ * - grade codes from V6 資料3 (p.138); a wrong school-code check digit is a warning only,
+ *   because V6's own sample code C113210000010 fails it;
+ * - True/true and False/false are both accepted (V6 prints True/False, the Japan Profile lower case);
+ * - parent/relative roles MUST NOT be exported (V6 p.90) and are ignored;
+ * - every homeroom class should have a staff enrolment (V6 p.91), warning only;
+ * - values longer than Moodle's columns are row errors (username, email, sourcedId) or are
+ *   shortened with a warning (names);
  * - demographics.csv is never read (privacy default); userProfiles.csv is validated but its
  *   passwords are never stored.
  *
@@ -74,8 +77,15 @@ final class validator {
         'userProfiles' => ['sourcedId', 'userSourcedId', 'profileType', 'vendorId', 'credentialType', 'username'],
     ];
 
-    /** @var string[] 学年コード (V6 資料3 p.138; SPEC-NOTES C-1). */
+    /** @var string[] 学年コード (V6 資料3 p.138). */
     public const GRADES = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'J1', 'J2', 'J3', 'H1', 'H2', 'H3', 'E1', 'E2', 'E3'];
+
+    /** @var int longest sourcedId stored (OneRoster 1.2 CSV binding §3: identifiers are under 256 characters). */
+    public const MAXSOURCEDID = 255;
+    /** @var int length of Moodle's user.username, firstname, lastname and email columns. */
+    public const MAXUSERFIELD = 100;
+    /** @var int length of Moodle's user.middlename and phonetic name columns. */
+    public const MAXLONGFIELD = 255;
 
     /** @var string[] OneRoster 1.2 role vocabulary (roles.csv). */
     private const ROLES = ['aide', 'counselor', 'districtAdministrator', 'guardian', 'parent', 'principal', 'proctor',
@@ -206,7 +216,7 @@ final class validator {
                 }
             }
             if ($type !== 'schoolYear') {
-                // V6 (OR-6): the Japan Profile exports school-year sessions only.
+                // V6 p.93: the Japan Profile exports school-year sessions only.
                 $this->result->notice('sessiontypeignored', $csv, $line, $type);
             } else if (!preg_match('/^\d{4}年度$/u', trim($row['title']))) {
                 $this->result->warning('sessiontitle', $csv, $line);
@@ -432,6 +442,11 @@ final class validator {
                 $this->skip('users', $id);
                 continue;
             }
+            if (\core_text::strlen($username) > self::MAXUSERFIELD) {
+                $this->result->error('usernametoolong', $csv, $line, self::MAXUSERFIELD);
+                $this->skip('users', $id);
+                continue;
+            }
             if ($username !== \core\user::clean_field($username, 'username')) {
                 $this->result->error('usernameinvalid', $csv, $line);
                 $this->skip('users', $id);
@@ -444,12 +459,19 @@ final class validator {
                 $this->skip('users', $id);
                 continue;
             }
+            $email = trim($row['email'] ?? '');
+            if (\core_text::strlen($email) > self::MAXUSERFIELD) {
+                $this->result->error('emailtoolong', $csv, $line, self::MAXUSERFIELD);
+                $this->skip('users', $id);
+                continue;
+            }
+            $firstname = $this->clamp($firstname, self::MAXUSERFIELD, 'givenName', $line);
+            $lastname = $this->clamp($lastname, self::MAXUSERFIELD, 'familyName', $line);
             $enabled = self::parse_bool($row['enabledUser']);
             if ($enabled === null) {
                 $this->result->warning('boolinvalid', $csv, $line, 'enabledUser');
                 $enabled = true;
             }
-            $email = trim($row['email'] ?? '');
             if ($email !== '' && !validate_email($email)) {
                 $this->result->warning('emailinvalid', $csv, $line);
                 $email = '';
@@ -479,7 +501,7 @@ final class validator {
                 if (!kana::is_katakana($normalised)) {
                     $this->result->warning('kananotkatakana', $csv, $line, $column);
                 }
-                $kana[$key] = $normalised;
+                $kana[$key] = $this->clamp($normalised, self::MAXLONGFIELD, $column, $line);
             }
 
             $preferredfamily = trim($row['preferredFamilyName'] ?? '');
@@ -493,7 +515,7 @@ final class validator {
                 'username' => $username,
                 'firstname' => $firstname,
                 'lastname' => $lastname,
-                'middlename' => trim($row['middleName'] ?? ''),
+                'middlename' => $this->clamp(trim($row['middleName'] ?? ''), self::MAXLONGFIELD, 'middleName', $line),
                 'email' => $email,
                 'enabled' => $enabled,
                 'grades' => self::parse_list($row['grades'] ?? ''),
@@ -692,7 +714,7 @@ final class validator {
     }
 
     /**
-     * OR-4: every homeroom class has a staff enrolment.
+     * V6 p.91: every homeroom class has a staff enrolment.
      *
      * @return void
      */
@@ -726,6 +748,20 @@ final class validator {
                 $this->result->error('missingvalue', $file . '.csv', $line, 'sourcedId');
                 continue;
             }
+            if (\core_text::strlen($id) > self::MAXSOURCEDID) {
+                $this->result->error('sourcedidtoolong', $file . '.csv', $line, self::MAXSOURCEDID);
+                $this->skip($file, $id);
+                if ($file === 'users') {
+                    // The person is still in the roster: never treat them as departed.
+                    $uuid = \core_text::strtolower(trim($row['userMasterIdentifier'] ?? ''));
+                    if (self::is_valid_uuid($uuid)) {
+                        $this->roster->protecteduuids[$uuid] = true;
+                    } else {
+                        $this->roster->incompleteusers = true;
+                    }
+                }
+                continue;
+            }
             if (isset($seen[$id])) {
                 $this->result->error('sourcedidduplicate', $file . '.csv', $line);
                 $this->skip($file, $id);
@@ -736,6 +772,23 @@ final class validator {
             $rows[$line] = $row;
         }
         return $rows;
+    }
+
+    /**
+     * Shorten a name to fit its Moodle column, with a warning naming the column.
+     *
+     * @param string $value
+     * @param int $max characters
+     * @param string $column CSV column, for the warning
+     * @param int $line CSV row
+     * @return string
+     */
+    private function clamp(string $value, int $max, string $column, int $line): string {
+        if (\core_text::strlen($value) <= $max) {
+            return $value;
+        }
+        $this->result->warning('nametruncated', 'users.csv', $line, $column);
+        return \core_text::substr($value, 0, $max);
     }
 
     /**
@@ -763,7 +816,7 @@ final class validator {
     /**
      * RFC 4122 textual form; $v4only also checks the version and variant nibbles.
      *
-     * Same rule as \ltisource_eportal\identity::is_valid_uuid() (RELATIONS §1.4), kept here so
+     * Same rule as \ltisource_eportal\identity::is_valid_uuid(), kept here so
      * the importer validates without the identity layer.
      *
      * @param string $uuid
@@ -778,12 +831,12 @@ final class validator {
     }
 
     /**
-     * Check digit of a 文科省学校コード (SPEC-NOTES C-3).
+     * Check digit of a 文科省学校コード (MEXT 「学校コードの取り扱いについて」, 2020-12-22, rev. 2021-01-27).
      *
      * The leading letter A-H maps to 01-08; the resulting 13 digits are weighted 1, 2, 1, 2…
      * from the left; two-digit products contribute their digit sum; the check digit is
      * (10 - sum mod 10) mod 10. Checked against the V6 samples: B148210000013 passes and
-     * C113210000010 fails with expected digit 2 (SPEC-NOTES E-4).
+     * C113210000010 fails with expected digit 2.
      *
      * @param string $code12 the first 12 characters of the school code
      * @return int|null null when the 12 characters are not well-formed
@@ -804,8 +857,8 @@ final class validator {
     /**
      * Problem with a school code, as an issue code, or null when it is well-formed and valid.
      *
-     * 12 characters (no check digit) are allowed (SPEC-NOTES C-3); a wrong check digit is a
-     * warning, never a rejection (E-4).
+     * 12 characters (no check digit) are allowed (MEXT allows omitting it); a wrong check digit
+     * is a warning, never a rejection (V6's own sample code fails it).
      *
      * @param string $code
      * @return string|null 'schoolcodeformat' | 'schoolcodecheckdigit' | null
@@ -823,7 +876,7 @@ final class validator {
 
     /**
      * OneRoster boolean: 'true'/'false' in any case (V6 prints True/False, the Japan Profile
-     * lower case; SPEC-NOTES E-6).
+     * lower case).
      *
      * @param string $value
      * @return bool|null null for blank or unrecognised values

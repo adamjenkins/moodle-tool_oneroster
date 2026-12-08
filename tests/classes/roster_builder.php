@@ -19,9 +19,9 @@ namespace tool_oneroster\tests;
 /**
  * Builds small OneRoster Japan Profile packages for the tests.
  *
- * Self-contained (no Moodle API; lives in tests/classes so it autoloads), so tests do not depend on the eportal-fixtures repo
- * (RELATIONS §7.5 rule for Moodle repos) and the committed Behat ZIPs can be rebuilt with
- * tests/fixtures/build.php. The format follows RELATIONS §7.5: CSV files at the ZIP root,
+ * Self-contained (no Moodle API; lives in tests/classes so it autoloads), so the tests need no
+ * other repository, and the committed Behat ZIPs can be rebuilt with
+ * tests/fixtures/build.php. The format follows the OneRoster 1.2 CSV Binding: CSV files at the ZIP root,
  * UTF-8 without BOM, every value double-quoted, header row, binding column order with the
  * metadata.jp.* columns to the right. All names are fictional.
  *
@@ -200,7 +200,7 @@ final class roster_builder {
     private static function data(string $variant): array {
         $next = $variant === 'nextyear';
         $year = $next ? '2027' : '2026';
-        // SourcedIds change every year on purpose: they need not persist (OR-14).
+        // SourcedIds change every year on purpose: they need not persist (Japan Profile).
         $p = $next ? 'y27-' : 'y26-';
         $grade = $next ? 'P6' : 'P5';
         $g = $next ? '6' : '5';

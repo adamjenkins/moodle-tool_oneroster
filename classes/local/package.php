@@ -19,7 +19,8 @@ namespace tool_oneroster\local;
 /**
  * A OneRoster 1.2 CSV package (ZIP) and its manifest.
  *
- * Package rules (INTL-SPEC-NOTES §1.1-§1.3; SPEC-NOTES OR-2, OR-5, OR-17):
+ * Package rules (OneRoster 1.2 CSV Binding §2-§3.1; V6 p.89 file name, p.92-93 manifest;
+ * OneRoster Japan Profile v1.2.1 manifest):
  * - CSV files sit at the ZIP root; manifest.csv is mandatory.
  * - manifest.version 1.0; oneroster.version 1.2_JP (V6) or 1.2 (published Japan Profile).
  * - academicSessions, classes, courses, enrollments, orgs, roles, users must be 'bulk'.

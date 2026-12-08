@@ -19,8 +19,9 @@ namespace tool_oneroster\local;
 /**
  * Soft calls into the identity layer, ltisource_eportal.
  *
- * Contract: dev-docs/gakushu-e-portal/RELATIONS.md §0 (soft-dependency guard), §1.4 (API),
- * §3.1 (what the importer calls) and §3.2 (fallback when the plugin is absent). Every call
+ * Per imported user the importer finds the account by UUID, assigns the UUID (never replacing
+ * a different one), writes the eportal* profile values and, per school, the category's codes.
+ * ltisource_eportal is an optional dependency: every call
  * is guarded with plugin_manager + class_exists; when the identity layer is absent the
  * importer keeps UUIDs only in tool_oneroster_user and writes no eportal* values.
  *
@@ -32,7 +33,7 @@ namespace tool_oneroster\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class identity_bridge {
-    /** @var string ltisource_eportal identity::SOURCE_ROSTER (RELATIONS §1.4). */
+    /** @var string ltisource_eportal identity::SOURCE_ROSTER (the source recorded with a UUID). */
     public const SOURCE_ROSTER = 'oneroster';
 
     /** @var string[] eportal* profile shortnames written by the importer (user_profile::FIELD_*). */
@@ -58,7 +59,7 @@ final class identity_bridge {
      * Simulate the identity layer being absent (false) or restore detection (null).
      *
      * PHPUnit cannot uninstall a plugin, so the "absent" path is tested through this flag
-     * (BUILD-BRIEFS §2 Tests). Forcing true never makes a missing plugin appear.
+     * Forcing true never makes a missing plugin appear.
      *
      * @param bool|null $available
      * @return void
@@ -134,7 +135,7 @@ final class identity_bridge {
     }
 
     /**
-     * Assign a roster UUID; never replaces a different one (RELATIONS §3.1 step 3, D-8).
+     * Assign a roster UUID; never replaces a different one (V6 p.79: rewriting UUIDs 「行わない方が良い」).
      *
      * @param int $userid
      * @param string $uuid
@@ -211,7 +212,7 @@ final class identity_bridge {
     }
 
     /**
-     * Push a school's codes to the category's org row (RELATIONS §3.1 step 5), when they differ.
+     * Push a school's codes to the category's org row in ltisource_eportal, when they differ.
      *
      * @param int $categoryid
      * @param string $schoolcode the school org identifier

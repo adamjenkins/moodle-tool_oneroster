@@ -26,7 +26,8 @@ namespace tool_oneroster\local;
  * - Archiving: courses of the package's schools from earlier school years are hidden or moved
  *   to an archive category ("archiveaction").
  * - Purge: departed users are deleted after "purgedepartedafterdays" days (0 = never), by the
- *   purge_departed task. UUIDs are kept by the identity layer across years until then.
+ *   purge_departed task, but only while the account is still suspended and its link has not
+ *   changed since the departure. UUIDs are kept by the identity layer across years until then.
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -165,7 +166,10 @@ final class rollover extends mapper {
      * Delete departed users after the retention period (purge_departed task).
      *
      * Deleting the account removes the child's personal data through core's delete_user()
-     * and, by observer, this plugin's rows.
+     * and, by observer, this plugin's rows. Only accounts that are still in the state the
+     * departure left them in are deleted: the account is still suspended, and the link was not
+     * changed after timedeparted (depart_user() writes both times together). An account an
+     * administrator reactivated, or one departed with "unenrol" (which stays active), is kept.
      *
      * @param int $days retention in days; 0 = never purge
      * @param int|null $now current time (tests)
@@ -181,13 +185,17 @@ final class rollover extends mapper {
         $cutoff = $now - ($days * DAYSECS);
         $links = $DB->get_records_select(
             'tool_oneroster_user',
-            'status = :departed AND timedeparted IS NOT NULL AND timedeparted <= :cutoff',
+            'status = :departed AND timedeparted IS NOT NULL AND timedeparted <= :cutoff AND timemodified <= timedeparted',
             ['departed' => 'departed', 'cutoff' => $cutoff]
         );
         $count = 0;
         foreach ($links as $link) {
-            $user = $DB->get_record('user', ['id' => $link->userid, 'deleted' => 0]);
-            if ($user && !is_siteadmin($user)) {
+            $user = $DB->get_record('user', ['id' => $link->userid]);
+            if ($user && !$user->deleted && (int) $user->suspended !== 1) {
+                // Reactivated (or never suspended): keep the account and its link.
+                continue;
+            }
+            if ($user && !$user->deleted && !is_siteadmin($user)) {
                 \core\user::delete_user($user);
                 $count++;
             }

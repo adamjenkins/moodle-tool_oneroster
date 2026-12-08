@@ -113,7 +113,7 @@ final class validator_test extends \advanced_testcase {
             $this->assertCount($users, $roster->users);
         }
         if ($variant === 'valid' || $variant === 'bool-uppercase') {
-            // No issue of any kind on a clean package (bool-uppercase: True/False accepted, E-6).
+            // No issue of any kind on a clean package (bool-uppercase: True/False accepted, as V6 prints them).
             $this->assertSame([], $result->get_issues());
         }
     }
@@ -160,7 +160,7 @@ final class validator_test extends \advanced_testcase {
     }
 
     /**
-     * 文科省学校コード check digit against the V6 samples (SPEC-NOTES C-3, E-4).
+     * 文科省学校コード check digit against the V6 samples (B148210000013 passes, C113210000010 does not).
      *
      * @return void
      */

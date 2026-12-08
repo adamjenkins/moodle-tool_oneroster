@@ -134,7 +134,7 @@ final class importer_test extends oneroster_testcase {
         $this->assertSame('2026', $record->schoolyear);
         $this->assertNotEmpty($record->timecompleted);
 
-        // Public API (RELATIONS §3.4).
+        // Public API for sibling plugins.
         $info = api::get_course_info((int) $homeroom->id);
         $this->assertSame('homeroom', $info->classtype);
         $this->assertSame('2026', $info->schoolyear);
@@ -172,7 +172,7 @@ final class importer_test extends oneroster_testcase {
     }
 
     /**
-     * Re-importing the same package changes nothing (TASKLIST "idempotency").
+     * Re-importing the same package changes nothing (idempotency).
      *
      * @return void
      */

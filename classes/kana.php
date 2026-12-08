@@ -19,9 +19,9 @@ namespace tool_oneroster;
 /**
  * Kana normalisation for OneRoster Japan Profile name readings.
  *
- * Shared rule, owned by this plugin: dev-docs/gakushu-e-portal/RELATIONS.md §3.3.
- * The Japan Profile tolerates hiragana and half-width kana in the kana columns, while
- * 相互運用標準モデル Ver. 6.00 requires full-width katakana (SPEC-NOTES OR-12, OR-15).
+ * The suite's shared kana rule, owned by this plugin. The OneRoster Japan Profile v1.2.1
+ * (Users, metadata.jp.kana* columns) tolerates hiragana and half-width kana, while
+ * 相互運用標準モデル Ver. 6.00 requires full-width katakana (V6 p.96-97).
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>

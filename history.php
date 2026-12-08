@@ -25,17 +25,13 @@
 require(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
-use tool_oneroster\local\plan;
-use tool_oneroster\local\validation_result;
-
 $id = optional_param('id', 0, PARAM_INT);
-$page = optional_param('page', 0, PARAM_INT);
 $perpage = 50;
 
 admin_externalpage_setup(
     'tool_oneroster_history',
     '',
-    ['id' => $id, 'page' => $page],
+    ['id' => $id],
     new moodle_url('/admin/tool/oneroster/history.php')
 );
 
@@ -51,55 +47,13 @@ if ($id) {
     die();
 }
 
-$total = $DB->count_records('tool_oneroster_import');
-$imports = $DB->get_records('tool_oneroster_import', null, 'timecreated DESC, id DESC', '*', $page * $perpage, $perpage);
-$userids = array_filter(array_unique(array_map(fn($r) => (int) $r->userid, $imports)));
-$users = $userids ? \core\user::get_users_by_id($userids) : [];
-
-$table = new html_table();
-$table->head = [
-    get_string('timecreated', 'tool_oneroster'),
-    get_string('file', 'tool_oneroster'),
-    get_string('status', 'tool_oneroster'),
-    get_string('schoolyear', 'tool_oneroster'),
-    get_string('importedby', 'tool_oneroster'),
-    get_string('usercounts', 'tool_oneroster'),
-    get_string('issuecountsshort', 'tool_oneroster'),
-    '',
-];
-$table->attributes['class'] = 'generaltable table-sm';
-foreach ($imports as $import) {
-    $plan = plan::from_json($import->summary);
-    $result = validation_result::from_json($import->errors);
-    $by = isset($users[$import->userid]) ? fullname($users[$import->userid]) : '-';
-    $table->data[] = [
-        s(userdate($import->timecreated, get_string('strftimedatetimeshort', 'core_langconfig'))),
-        s($import->filename),
-        s(get_string('status_' . $import->status, 'tool_oneroster')),
-        s((string) ($import->schoolyear ?? '')),
-        s($by),
-        s(get_string('usercountsvalue', 'tool_oneroster', (object) [
-            'add' => $plan->get('user', 'add'),
-            'update' => $plan->get('user', 'update'),
-            'depart' => $plan->get('user', 'depart'),
-        ])),
-        s(get_string('issuecountsvalue', 'tool_oneroster', (object) [
-            'errors' => $result->count(validation_result::ERROR),
-            'warnings' => $result->count(validation_result::WARNING),
-        ])),
-        html_writer::link(
-            new moodle_url('/admin/tool/oneroster/history.php', ['id' => $import->id]),
-            get_string('view', 'tool_oneroster')
-        ),
-    ];
-}
-
+$baseurl = new moodle_url('/admin/tool/oneroster/history.php');
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('history', 'tool_oneroster'));
-if (!$imports) {
+if (!$DB->record_exists('tool_oneroster_import', [])) {
     echo $OUTPUT->notification(get_string('nohistory', 'tool_oneroster'), \core\output\notification::NOTIFY_INFO);
 } else {
-    echo html_writer::table($table);
-    echo $OUTPUT->paging_bar($total, $page, $perpage, new moodle_url('/admin/tool/oneroster/history.php'));
+    $table = new \tool_oneroster\output\history_table($baseurl);
+    $table->out($perpage, false);
 }
 echo $OUTPUT->footer();

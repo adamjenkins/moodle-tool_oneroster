@@ -32,6 +32,13 @@ use core_privacy\local\request\writer;
  * staged in the 'package' file area (system context, itemid = import id) until it is committed
  * or the purge_departed task removes it (after a day); it is declared through core_files. A ZIP
  * cannot be split per user, so staged packages are removed only when everyone's data is deleted.
+ * The nightly directory import deletes each package once it is committed; a package that fails
+ * is kept in the import directory's failed/ folder for "failedpackagedays" days (default 7) and
+ * then deleted by the purge_departed task. That folder is outside Moodle's data stores, so it is
+ * declared as an external location.
+ *
+ * Issues stored in tool_oneroster_import.errors name the file, the row and a code, never a
+ * person, and the summary column holds counts only.
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -54,22 +61,36 @@ class provider implements
             'status' => 'privacy:metadata:tool_oneroster_user:status',
             'schoolidentifier' => 'privacy:metadata:tool_oneroster_user:schoolidentifier',
             'timedeparted' => 'privacy:metadata:tool_oneroster_user:timedeparted',
+            'lastimportid' => 'privacy:metadata:tool_oneroster_user:lastimportid',
             'timecreated' => 'privacy:metadata:tool_oneroster_user:timecreated',
+            'timemodified' => 'privacy:metadata:tool_oneroster_user:timemodified',
         ], 'privacy:metadata:tool_oneroster_user');
         $collection->add_database_table('tool_oneroster_enrolment', [
             'userid' => 'privacy:metadata:tool_oneroster_enrolment:userid',
             'courseid' => 'privacy:metadata:tool_oneroster_enrolment:courseid',
             'role' => 'privacy:metadata:tool_oneroster_enrolment:role',
+            'roleid' => 'privacy:metadata:tool_oneroster_enrolment:roleid',
             'isprimary' => 'privacy:metadata:tool_oneroster_enrolment:isprimary',
             'shussekino' => 'privacy:metadata:tool_oneroster_enrolment:shussekino',
             'publicflag' => 'privacy:metadata:tool_oneroster_enrolment:publicflag',
+            'lastimportid' => 'privacy:metadata:tool_oneroster_enrolment:lastimportid',
+            'timemodified' => 'privacy:metadata:tool_oneroster_enrolment:timemodified',
         ], 'privacy:metadata:tool_oneroster_enrolment');
         $collection->add_database_table('tool_oneroster_import', [
             'userid' => 'privacy:metadata:tool_oneroster_import:userid',
             'filename' => 'privacy:metadata:tool_oneroster_import:filename',
+            'contenthash' => 'privacy:metadata:tool_oneroster_import:contenthash',
+            'status' => 'privacy:metadata:tool_oneroster_import:status',
+            'schoolyear' => 'privacy:metadata:tool_oneroster_import:schoolyear',
+            'summary' => 'privacy:metadata:tool_oneroster_import:summary',
+            'errors' => 'privacy:metadata:tool_oneroster_import:errors',
             'timecreated' => 'privacy:metadata:tool_oneroster_import:timecreated',
+            'timecompleted' => 'privacy:metadata:tool_oneroster_import:timecompleted',
         ], 'privacy:metadata:tool_oneroster_import');
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:core_files');
+        $collection->add_external_location_link('importdirectory', [
+            'package' => 'privacy:metadata:importdirectory:package',
+        ], 'privacy:metadata:importdirectory');
         $collection->add_subsystem_link('core_user', [], 'privacy:metadata:core_user');
         $collection->add_subsystem_link('core_role', [], 'privacy:metadata:core_role');
         $collection->add_plugintype_link('ltisource', [], 'privacy:metadata:ltisource');
@@ -161,7 +182,9 @@ class provider implements
                 $imports[] = (object) [
                     'filename' => $row->filename,
                     'status' => $row->status,
+                    'schoolyear' => $row->schoolyear,
                     'timecreated' => transform::datetime($row->timecreated),
+                    'timecompleted' => $row->timecompleted ? transform::datetime($row->timecompleted) : null,
                 ];
             }
             if ($imports) {

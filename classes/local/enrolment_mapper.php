@@ -18,14 +18,14 @@ namespace tool_oneroster\local;
 
 /**
  * Maps OneRoster enrollments to manual enrolments plus course roles, tracked in
- * tool_oneroster_enrolment (SPEC-NOTES OR-9).
+ * tool_oneroster_enrolment (enrollments.csv roles and primary flag: V6 p.95).
  *
  * Roles are assigned with component 'tool_oneroster', so teachers cannot remove them by
  * mistake and the importer only ever removes roles it granted. Role mapping:
  * student → studentrole; teacher with primary=true (担任・主たる教科担任) → teacherrole;
  * other teachers → nonprimaryteacherrole; administrator, aide, proctor → aiderole.
  *
- * Bulk semantics (INTL-SPEC-NOTES §1.2): for every course in the package, a tracked role the
+ * Bulk semantics (OneRoster 1.2 CSV Binding §2.4): for every course in the package, a tracked role the
  * package no longer lists is removed and, when it was the user's last tracked role there, the
  * manual enrolment is SUSPENDED (not deleted), so a pupil's work in a class survives a
  * mid-year class change. Courses not in the package (previous years) are not touched here.
@@ -104,7 +104,7 @@ final class enrolment_mapper extends mapper {
                 }
                 $context = \context_course::instance($courseid);
                 if ($enrolchanged) {
-                    $this->ensure_enrolled($courseid, $userid);
+                    $this->ensure_enrolled($courseid, $userid, (int) $enrolment['line']);
                 }
                 if ((int) $row->roleid !== $roleid) {
                     role_unassign((int) $row->roleid, $userid, $context->id, 'tool_oneroster');
@@ -126,7 +126,7 @@ final class enrolment_mapper extends mapper {
             if (!$this->commit) {
                 continue;
             }
-            $this->ensure_enrolled($courseid, $userid);
+            $this->ensure_enrolled($courseid, $userid, (int) $enrolment['line']);
             role_assign($roleid, $userid, \context_course::instance($courseid)->id, 'tool_oneroster');
             $id = $DB->insert_record('tool_oneroster_enrolment', (object) ($values + [
                 'courseid' => $courseid,
@@ -213,9 +213,10 @@ final class enrolment_mapper extends mapper {
      *
      * @param int $courseid
      * @param int $userid
+     * @param int $line enrollments.csv row, for the report (issues never name the user)
      * @return void
      */
-    private function ensure_enrolled(int $courseid, int $userid): void {
+    private function ensure_enrolled(int $courseid, int $userid, int $line): void {
         global $DB;
 
         $instance = $this->get_instance($courseid, true);
@@ -229,7 +230,7 @@ final class enrolment_mapper extends mapper {
                 if (!$DB->record_exists('user_enrolments', ['enrolid' => $instance->id, 'userid' => $userid])) {
                     throw $e;
                 }
-                $this->result->warning('welcomenotsent', '', 0, $userid);
+                $this->result->warning('welcomenotsent', 'enrollments.csv', $line);
             }
         } else if ((int) $status !== ENROL_USER_ACTIVE) {
             $this->manual->update_user_enrol($instance, $userid, ENROL_USER_ACTIVE);

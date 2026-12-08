@@ -20,12 +20,12 @@ namespace tool_oneroster\local;
  * Maps OneRoster classes to Moodle courses (one course per class).
  *
  * A class is recognised across imports by its class key, never by its sourcedId, because
- * sourcedIds need not persist (SPEC-NOTES OR-14): sha1 of
+ * sourcedIds need not persist (OneRoster Japan Profile v1.2.1: 「sourcedIDの永続性は任意とする」): sha1 of
  * schoolyear|school identifier|classType|(classCode or title)|subjectCodes. With the
  * "trustsourcedid" setting the sourcedId is used instead, for 校務支援システム that keep them.
  *
  * Course names come from templates; the default full name is "{schoolyear}年度 {title}",
- * e.g. 「2026年度 6年1組」 (SPEC-NOTES OR-8). Teachers may rename a course: the importer
+ * e.g. 「2026年度 6年1組」 (course titles: V6 p.94). Teachers may rename a course: the importer
  * renames it again only when the class title in the roster changes.
  *
  * @package    tool_oneroster
@@ -205,7 +205,7 @@ final class course_mapper extends mapper {
     }
 
     /**
-     * Class key: identity of a class across imports (OR-14).
+     * Class key: identity of a class across imports (sourcedIds need not persist).
      *
      * @param array $class roster class
      * @param string $schoolidentifier

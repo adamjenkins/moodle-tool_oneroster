@@ -19,7 +19,7 @@ namespace tool_oneroster;
 /**
  * Read-only facts about a course created by the importer.
  *
- * Public contract: dev-docs/gakushu-e-portal/RELATIONS.md §3.4.
+ * Returned by api::get_course_info(); part of the public API for sibling plugins.
  *
  * @package    tool_oneroster
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
