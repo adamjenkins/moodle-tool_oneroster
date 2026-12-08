@@ -442,7 +442,7 @@ final class importer_test extends oneroster_testcase {
             \core_text::substr(str_repeat('長', 101), 0, 100),
             $DB->get_field('user', 'lastname', ['id' => $this->userid('s1')])
         );
-        // s2, s3 and s4 were skipped; the other six people were imported.
+        // Rows s2, s3 and s4 were skipped; the other six people were imported.
         $this->assertEquals(6, $DB->count_records('tool_oneroster_user'));
         $this->assertFalse($DB->record_exists('user', ['username' => roster_builder::username('s4'), 'deleted' => 0]));
     }

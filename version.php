@@ -30,4 +30,4 @@ $plugin->requires  = 2026100500; // Moodle 5.3.
 $plugin->supported = [503, 503];
 $plugin->maturity  = MATURITY_ALPHA;
 $plugin->release   = '0.1.0';
-// ltisource_eportal is optional (used when installed), so there is no $plugin->dependencies.
+// The ltisource_eportal plugin is optional (used when installed), so there is no $plugin->dependencies.
